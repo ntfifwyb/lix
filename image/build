@@ -19,7 +19,7 @@ data=${LIX_DATA:-$HOME/.local/share/lix}
 orchard=$data/orchard-dev-20261211.1210
 work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
 base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
-packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu)
+packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu tailscale tailscale-openrc)
 
 [ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
 for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \
@@ -52,7 +52,7 @@ rm -rf "$tree/lost+found" "$tmp/base.img"
 
 echo "== add ${packages[*]}"
 tar -xzf "$work/dl/apk-tools-static-3.0.12-r0.apk" -C "$tmp" sbin/apk.static 2>/dev/null
-# No ARM code can run here, so package scripts are skipped; none of these packages needs one.
+# No ARM code can run here, so package scripts are skipped; the accounts they would add are below.
 "$tmp/sbin/apk.static" --root "$tree" --arch aarch64 --no-scripts --no-cache \
   --keys-dir "$tree/etc/apk/keys" --repositories-file "$tree/etc/apk/repositories" add "${packages[@]}"
 
@@ -65,11 +65,21 @@ for f in passwd shadow group gshadow subuid subgid; do # in their backups (passw
 done
 mv "$tree/home/tablet" "$tree/home/$LIX_USER"
 if grep -rIlw tablet "$tree/etc" "$tree/home"; then echo "these still name the user tablet" >&2; exit 1; fi
+free_id() { # free_id FILE: the first id from 101 that FILE doesn't use
+  local id=101; while cut -d: -f3 "$1" | grep -qx $id; do id=$((id + 1)); done; echo $id
+}
 # seatd's install script would add the seat group; the user joins it to reach the screen and touch.
 if ! grep -q '^seat:' "$tree/etc/group"; then
-  gid=101; while cut -d: -f3 "$tree/etc/group" | grep -qx $gid; do gid=$((gid + 1)); done
-  echo "seat:x:$gid:$LIX_USER" >> "$tree/etc/group"
+  echo "seat:x:$(free_id "$tree/etc/group"):$LIX_USER" >> "$tree/etc/group"
   echo "seat:!::$LIX_USER" >> "$tree/etc/gshadow"
+fi
+# tailscale's would add its system user and group; its service runs as root:tailscale.
+if ! grep -q '^tailscale:' "$tree/etc/group"; then
+  gid=$(free_id "$tree/etc/group") tuid=$(free_id "$tree/etc/passwd")
+  echo "tailscale:x:$gid:tailscale" >> "$tree/etc/group"
+  echo "tailscale:!::tailscale" >> "$tree/etc/gshadow"
+  echo "tailscale:x:$tuid:$gid:tailscale:/var/lib/tailscale:/sbin/nologin" >> "$tree/etc/passwd"
+  echo "tailscale:!::0:::::" >> "$tree/etc/shadow"
 fi
 
 echo "== add lix's files"
@@ -92,7 +102,7 @@ ln -s /etc/init.d/lix-drivers "$tree/etc/runlevels/boot/lix-drivers"
 # The stock image never mounts /dev/pts, so SSH logins get no terminal.
 ln -s /etc/init.d/devfs "$tree/etc/runlevels/sysinit/devfs"
 ln -s /etc/init.d/udev /etc/init.d/udev-trigger "$tree/etc/runlevels/sysinit/"
-ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/seatd /etc/init.d/lix-ui \
+ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/seatd /etc/init.d/lix-ui /etc/init.d/tailscale \
   "$tree/etc/runlevels/default/"
 
 for link in "$tree"/etc/runlevels/*/*; do # every service named must be installed

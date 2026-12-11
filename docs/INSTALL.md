@@ -1,7 +1,7 @@
 # Installing lix on the phone
 
 Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): installed; boot, touch,
-Wi-Fi and the terminal screen work; the devbox isn't reached yet.**
+Wi-Fi, Tailscale and the devbox terminal work.**
 
 ## What is in the image
 
@@ -18,6 +18,8 @@ lacks:
   `seatd` and `eudev`. It shows one full-screen `foot` terminal and the `wvkbd` touch keyboard
   (Esc, Ctrl, Tab, arrows on its top row). The terminal runs `usr/libexec/lix/devbox`: SSH to the
   devbox, attached to its tmux session `main`, reconnecting every 3 s when the link drops.
+- **Tailscale:** `tailscaled` starts at boot, so the phone reaches the devbox by its Tailscale
+  address from any network. Nothing on the devbox is opened to the LAN or the internet.
 
 The image has no kernel package repository, so `apk upgrade` can't change the kernel.
 
@@ -33,7 +35,8 @@ In `~/.local/share/lix/` on the ThinkCentre:
 | `touch/kernel.sha256` | `sha256sum vmlinuz` of the kernel the driver was built for |
 | `keys/phone-devbox`, `devbox/config`, `devbox/known_hosts` | `image/set-devbox USER@HOST`: the phone's own key, the devbox's address and its pinned host key |
 
-`image/set-devbox` prints the phone's public key: add it to `~/.ssh/authorized_keys` on the
+Give `image/set-devbox` the devbox's Tailscale address (`tailscale ip -4` on it), e.g.
+`image/set-devbox USER@100.x.y.z`. It prints the phone's public key: add it to `~/.ssh/authorized_keys` on the
 devbox. Delete that line to lock a lost phone out. The image holds the private half.
 
 The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
@@ -53,6 +56,10 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
    `~/.local/share/lix/tools-0.4.13/orchard install ~/.local/share/lix/image/index.toml --split 32 --ssh`
    It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
    phone's user.
+
+5. Sign the phone in to Tailscale once, over root SSH: `tailscale up --hostname=lix`, then open
+   the URL it prints. In the Tailscale admin page, disable key expiry for `lix`, or it must sign
+   in again after 180 days. A reinstall erases this sign-in.
 
 The phone's screen opens straight into the devbox terminal. For a shell on the phone itself,
 `ssh iphone` (the installer adds it to `~/.ssh`) with the password you gave the installer.
@@ -104,3 +111,14 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
   `gaps top 30` clears the notch.
 - **Changed on the installed phone by hand:** installed the packages, added `lix-ui`, `seatd`,
   `udev` and `udev-trigger` to their runlevels, put the user in `seat`.
+
+## Tailscale and the devbox (2026-12-11)
+
+Tried on the installed phone by hand, then built into the image (`image/build` passes).
+
+- **Works:** `tailscaled` on the phone (Alpine's `tailscale`, `tailscale-openrc`), signed in as
+  `lix`; the phone's key reaches the ThinkCentre at its Tailscale address and the screen shows
+  tmux `main`. ufw already lets SSH in over Tailscale.
+- **Fixed:** Tailscale's service needs `net`, which nothing provided; `lix-dhcp` now does.
+- **Changed on the installed phone by hand:** installed the two packages, added `tailscale` to
+  the default runlevel, replaced `lix-dhcp`, pointed `~/.ssh/config` at the Tailscale address.
