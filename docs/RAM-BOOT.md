@@ -89,6 +89,26 @@ apple-hidspi-ts spi0.0: no surface descriptor; using defaults
 - The screen has probably been replaced, more than once (the owner's recollection), and touch
   works in iOS. One failing D221 also has a replacement screen. That is a lead, not a cause.
 
+### Touch: cause found, finger test pending (2026-12-11)
+
+The iPhone X driver sends `0x00` while it reads (`ahts_d221` has no `idle_fill`). This
+controller answers `0x00` with its bootloader's words (`1f 01 48 79`) and `0xff` with firmware
+packets (`ef be ad de 80 00 ...`). The driver already sends `0xff` on the iPhone XR and 11.
+
+- Measured by loading the same firmware from userspace (spidev): `0xff` worked in every run
+  that finished; with `0x00`, a longer CS delay, quiet time after the load, skipping the last
+  acknowledge, longer waits and full-length calibrations all failed.
+- The published module with that one byte changed, on the phone: the interrupt storm (about
+  430 a second) stops and a write is acknowledged (`ac 27 68 d5`). There is still no boot
+  message and no surface descriptor, so the driver uses its default sizes.
+- **Not tested yet:** whether a finger gives input events, and whether the corners map right.
+- The controller is probably not Apple's: it acknowledges packets with wrong checksums, every
+  register read returns `0x206`, and written memory doesn't read back. The driver's final polls
+  therefore prove nothing on it. No phone with an original screen was compared.
+
+The probe, its scripts, the patched module and notes are in `~/.local/share/lix/touch-fix/` on
+the ThinkCentre. `setup.sh` hands the controller to the probe; `ko.sh` loads the patched module.
+
 Restart the driver without rebooting, as root on the phone: write `spi0.0` to `unbind`, then
 `bind`, in `/sys/bus/spi/drivers/apple-hidspi-ts/`. Firmware in `/lib/firmware/apple` can be
 swapped between the two. Raw logs, not redacted: `~/.local/share/lix/logs/2026-12-11/` on the
