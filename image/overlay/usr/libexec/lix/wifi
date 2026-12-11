@@ -1,0 +1,4 @@
+#!/bin/sh
+# Keep wlan0 joined to a known network. The interface appears once its firmware has loaded.
+until [ -e /sys/class/net/wlan0 ]; do sleep 1; done
+exec wpa_supplicant -i wlan0 -c /etc/wpa_supplicant/lix.conf -I /etc/wpa_supplicant/networks.conf

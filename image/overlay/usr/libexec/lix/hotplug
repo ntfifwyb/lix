@@ -1,0 +1,5 @@
+#!/bin/sh
+# Kernel uevent helper: load the driver of a device that appears after boot.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ "${ACTION:-}" = add ] && [ -n "${MODALIAS:-}" ] && exec modprobe -qb "$MODALIAS"
+exit 0

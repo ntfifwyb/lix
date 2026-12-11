@@ -25,3 +25,16 @@ new ones at the bottom.
 - **What if the phone is lost?** An SSH key used only by this phone, revocable from the
   ThinkCentre. No PIN: whoever holds the phone has the devbox until the key is revoked.
 - **Name and visibility?** `lix`, public, under `ntfifwyb`.
+
+## 2026-12-11 (installing beside iOS)
+
+- **Erase iOS first?** Yes: erase it and set no passcode, so palera1n can shrink it. The other
+  way in, Dopamine, needs an Apple ID.
+- **How much space?** 32 GB for Linux, the rest of the 64 GB for iOS.
+- **Which image?** Our own, made from Orchard's Minimal Linux: the published one has no Wi-Fi
+  client, no touch on this phone and no way to become root.
+- **How is the touch driver included?** (decided by Claude, pending review) As a module that
+  loads only on the exact kernel it was built for, not as a kernel of our own: building a whole kernel
+  needs Podman and a long compile here.
+- **Root access?** (decided by Claude, pending review) A key used only for root, kept on the
+  ThinkCentre, over the cable and Wi-Fi. No password login over SSH.
