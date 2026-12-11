@@ -1,7 +1,7 @@
 # Installing lix on the phone
 
-Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): image built and
-its parts tried in the phone's RAM; not installed yet.**
+Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): installed; boot, touch
+and Wi-Fi work.**
 
 ## What is in the image
 
@@ -46,6 +46,9 @@ The built image holds the Wi-Fi key: never publish it.
    It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
    phone's user.
 
+On the phone's own screen the login prompt can't be used: there is no keyboard. Sign in with
+`ssh iphone` (the installer adds it to `~/.ssh`) and the password you gave the installer.
+
 Start the system again later with `orchard launch`. Root shell over the cable:
 `ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
 
@@ -61,3 +64,20 @@ The built root, unpacked in the phone's RAM and entered with `chroot`:
 - Orchard 0.4.13 reads the release, and it passes Orchard's schema check.
 
 Not tested: the boot itself, OpenRC starting our services, the resize and the install.
+
+## Installed (2026-12-11)
+
+Orchard 0.4.13, `--split 32`, palera1n access; the install itself took 15 s.
+
+- **Boot:** works, kernel `7.3.0-rc1-orchard-apple-16k`. Our services start.
+- **Wi-Fi:** joined the saved network by itself and got an address.
+- **Touch:** our driver loads and a finger gives position and touch events on
+  `/dev/input/event1`. At load it logs `packet CRC mismatch` and `no boot message from the
+  firmware`; touch works anyway.
+- **SSH shells:** failed at first (`PTY allocation request failed`): the stock image never
+  mounts `/dev/pts`. `image/build` now adds `devfs` to the sysinit runlevel; on the installed
+  phone it was fixed with `rc-update add devfs sysinit`.
+- **Known faults:** `orchard-buttons` crashes, and `orchard-ready` never reports, so the
+  installer waits 180 s and says the system wasn't ready. Neither blocks use.
+- To read touch events, read whole events: `dd if=/dev/input/event1 bs=24 | hexdump -C`
+  (BusyBox `hexdump` alone reads too little and gets `Invalid argument`).
