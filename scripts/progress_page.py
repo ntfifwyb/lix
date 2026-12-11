@@ -161,13 +161,13 @@ HEAD = """<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000">
 <title>lix progress</title>
 <style>
-/* Greys only, light and dark; states are told apart by their marks and words, not hue. */
-:root { --bg: #f2f2f2; --panel: #fff; --fg: #141414; --muted: #5e5e5e; --rule: #d8d8d8;
+/* Black, greys only; states are told apart by their marks and words, not hue. */
+:root { --bg: #000; --panel: #0d0d0d; --fg: #ececec; --muted: #9a9a9a; --rule: #262626;
+  color-scheme: dark;
   --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, Menlo, Consolas, monospace; }
-@media (prefers-color-scheme: dark) { :root { --bg: #111; --panel: #1a1a1a; --fg: #ececec;
-  --muted: #a2a2a2; --rule: #2f2f2f; color-scheme: dark; } }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
 .wrap { max-width: 860px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-left)) 64px;
   display: grid; gap: 44px; }
