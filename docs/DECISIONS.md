@@ -78,3 +78,7 @@ new ones at the bottom.
   in `docs/progress.toml`, checked by `.local-ci`; the runbooks keep the details and the page
   links to them. Hand-written, because a test on the phone needs the owner's eyes and no log
   says what they saw.
+- **Who is the progress page for?** The owner and technical readers such as an employer, so
+  it stays technical: a Stack section (versions, from the boot exploit up) and a Findings
+  section (root causes and fixes) beside the goals, parts and tests. A page for everyone comes
+  only when the project is done.

@@ -3,6 +3,7 @@
 # ran it, and update the [[part]] and [[goal]] it changes. The repo is public: no phone
 # identifiers, network names, keys or raw logs here.
 #
+# stack: layer, what, note; finding: title, body, links (repo paths or URLs), pr
 # goal.state: met, in progress, not tested
 # part.state: works, partly, untested, not started
 # test.result: pass, fail, partial
@@ -88,6 +89,79 @@ name = "Audio and cameras"
 state = "not started"
 note = "Not needed for the MVP."
 
+# The software stack, from the boot exploit up.
+
+[[stack]]
+layer = "Device"
+what = "iPhone X Global (iPhone10,3, board D22), Apple A11 (T8015), 64 GB"
+note = "A spare, erased to iOS 16 with no passcode so the boot exploit can enter it."
+
+[[stack]]
+layer = "Boot"
+what = "checkm8 through palera1n, then Pongo and m1n1 (Orchard tools v0.4.13)"
+note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer. About half the attempts fall back to iOS and are retried."
+
+[[stack]]
+layer = "Kernel"
+what = "`7.3.0-rc1-orchard-apple-16k`, Orchard dev build `dev-20261211.1210` (kernel source `6f022a996`)"
+note = "16K pages, Orchard's published build and config; no kernel of our own."
+
+[[stack]]
+layer = "Touch driver"
+what = "`apple-hidspi-ts`, rebuilt out of tree with our patch (clang 19.1.7)"
+note = "Pinned to the kernel image's SHA-256, since this kernel doesn't check module versions; on any other kernel the stock driver loads."
+
+[[stack]]
+layer = "Root"
+what = "Orchard Minimal Linux v0.3.4 (Alpine 3.24, OpenRC), rebuilt by `image/build`"
+note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, root by SSH key, the interface and Tailscale."
+
+[[stack]]
+layer = "Display"
+what = "sway with pixman (software) rendering, `foot`, `wvkbd-mobintl`"
+note = "No GPU driver in user space. 1125x2346 at scale 3 (375x782 points), gaps clear the notch. cage was ruled out: no layer-shell for the keyboard."
+
+[[stack]]
+layer = "Network"
+what = "brcmfmac, `wpa_supplicant`, `udhcpc`, `tailscaled`"
+note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3 s."
+
+[[stack]]
+layer = "Power"
+what = "s2idle, driven by `lix-sleep` on the side button or after idle"
+note = "Woken only by the side button or a charger change: wake-on-touch can't be armed."
+
+# What was found on the way, and what was done about it.
+
+[[finding]]
+title = "Touch: the controller answers only a valid empty packet"
+body = "With Orchard's driver, touch fails on this phone, as on another D22 and two D221s upstream: 530 identical packets `1f 01 48 79 79 79 79 79` (CRC mismatch), no boot message, and the interrupt firing ~430/s with no finger. Probed from user space over spidev: clocking out `0x00` while reading (the driver) gets the controller's bootloader words; `0xff` gets empty packets; a valid empty packet (padding `ef be ad de`, flags `0x80`, zeros, CRC) gets touch reports at ~120/s (3,868 over 3 runs, corners where expected). The patch adds that idle packet as a per-controller option. The controller acks bad CRCs and every register reads `0x206`, so it is probably an aftermarket screen's."
+links = ["patches/touch-idle-packet.patch", "docs/RAM-BOOT.md#touch-cause-found-2026-12-11", "https://github.com/OrchardLinux/orchard/issues/404", "https://github.com/OrchardLinux/omarchy-a/issues/388"]
+pr = 3
+
+[[finding]]
+title = "No PTYs on the stock image"
+body = "SSH logins failed with `PTY allocation request failed`: Orchard's Minimal Linux never mounts `/dev/pts`. The image now adds `devfs` to OpenRC's sysinit runlevel."
+links = ["docs/INSTALL.md#installed-2026-12-11"]
+pr = 6
+
+[[finding]]
+title = "Tailscale's service never started"
+body = "`tailscale-openrc` needs the `net` service, which nothing provided with udhcpc alone; `lix-dhcp` now provides it."
+links = ["docs/INSTALL.md#tailscale-and-the-devbox-2026-12-11"]
+pr = 8
+
+[[finding]]
+title = "Sleep: refused right after a wake, and no wake-on-touch"
+body = "A suspend within ~2 s of a resume fails (`Some devices failed to suspend`) while the touch driver reloads its firmware, so `lix-sleep` retries after 3 s. The driver's wake-on-touch report fails with `-71` (EPROTO), so only the side button wakes the phone."
+pr = 10
+
+[[finding]]
+title = "Claude Code runs on a 16K-page musl kernel"
+body = "Anthropic's linux-arm64-musl build (2.1.346) runs on the 16K-page kernel with Alpine's `ripgrep`; the image ships its dependencies (`bash curl libgcc libstdc++ ripgrep`), not the binary."
+links = ["docs/INSTALL.md#claude-code-on-the-phone-2026-12-11"]
+pr = 9
+
 # Tests, oldest first.
 
 [[test]]
@@ -112,7 +186,7 @@ date = "2026-12-11"
 area = "Touch"
 what = "Touch with Orchard's published driver (RAM boot)."
 result = "fail"
-note = "Packet CRC mismatches and no boot message; same as the other D22 and two D221s upstream."
+note = "`packet CRC mismatch: 1f 01 48 79 79 79 79 79`, no boot message, ~430 interrupts/s idle; same as another D22 and two D221s upstream."
 pr = 1
 doc = "docs/RAM-BOOT.md#touch"
 
@@ -121,7 +195,7 @@ date = "2026-12-11"
 area = "Wi-Fi"
 what = "Wi-Fi firmware load and scan (RAM boot)."
 result = "pass"
-note = "Scan found 11 networks; joining not tried (no password in that image)."
+note = "brcmfmac loads its firmware; a scan found 11 networks. Joining not tried (no password in that image)."
 pr = 1
 doc = "docs/RAM-BOOT.md#results-2026-12-11"
 
@@ -235,7 +309,7 @@ date = "2026-12-11"
 area = "Touch keyboard"
 what = "Typing by touch, with Ctrl, Esc, Tab and arrows; terminal clears the notch."
 result = "pass"
-note = "Confirmed by the owner."
+note = "`gaps top 30` keeps the terminal clear of the notch; confirmed by the owner."
 pr = 8
 doc = "docs/INSTALL.md#tailscale-and-the-devbox-2026-12-11"
 
@@ -253,7 +327,7 @@ date = "2026-12-11"
 area = "Sleep and wake"
 what = "The kernel's sleep checks: pm_test freezer, devices and platform."
 result = "pass"
-note = "Each resumed by itself after 5 s; Wi-Fi up after."
+note = "`/sys/power/pm_test` at each level, `s2idle`; each resumed by itself after 5 s, Wi-Fi up after."
 pr = 10
 
 [[test]]

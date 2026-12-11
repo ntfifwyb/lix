@@ -15,6 +15,8 @@ def data(**test):
     return {
         "goal": [{"what": "Wake", "state": "met"}],
         "part": [{"name": "Screen", "state": "works"}],
+        "stack": [{"layer": "Kernel", "what": "7.3"}],
+        "finding": [{"title": "Touch", "body": "CRC", "links": ["patches/touch-idle-packet.patch"]}],
         "test": [{"date": "2026-12-11", "area": "Screen", "what": "Boot", "result": "pass", **test}],
     }
 
@@ -43,6 +45,25 @@ class Problems(unittest.TestCase):
     def test_doc_anchor_must_exist(self):
         self.assertEqual(progress.problems(data(doc="docs/RAM-BOOT.md#nowhere")),
                          ["test 1: docs/RAM-BOOT.md has no heading #nowhere"])
+
+    def test_finding_links_must_resolve(self):
+        d = data()
+        d["finding"][0]["links"] = ["docs/RAM-BOOT.md#nowhere", "https://github.com/a/b/issues/1"]
+        self.assertEqual(progress.problems(d),
+                         ["finding 1: link docs/RAM-BOOT.md has no heading #nowhere"])
+
+    def test_stack_needs_its_fields(self):
+        d = data()
+        d["stack"][0].pop("what")
+        self.assertEqual(progress.problems(d), ["stack 1: missing what"])
+
+
+class Links(unittest.TestCase):
+    def test_issue_urls_read_as_repo_number(self):
+        self.assertIn(">orchard#404<", progress.link("https://github.com/OrchardLinux/orchard/issues/404"))
+
+    def test_repo_paths_link_to_main(self):
+        self.assertIn('/blob/main/docs/INSTALL.md#x">INSTALL.md<', progress.link("docs/INSTALL.md#x"))
 
 
 if __name__ == "__main__":

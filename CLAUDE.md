@@ -11,6 +11,9 @@ The spec is `docs/BRIEF.md`; decisions are in `docs/DECISIONS.md`. The workspace
 
 Every test run on the phone, pass or fail, gets a `[[test]]` in `docs/progress.toml` in the PR
 that ran it, with the `[[part]]` and `[[goal]]` it changes; the details stay in the runbooks.
+Keep `[[stack]]` current when a version or component changes, and add a `[[finding]]` for each
+root cause or fix worth knowing. The page is for the owner and technical readers (an employer):
+precise names, versions and numbers.
 After each merge, `scripts/publish-progress.sh` from the updated main republishes
 <https://ntfifwyb.github.io/lix/>.
 
