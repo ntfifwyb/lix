@@ -3,7 +3,8 @@
 Boots Linux from RAM on the iPhone X to check the screen, touch and Wi-Fi. Nothing is
 installed; the image never mounts the phone's storage and sets it read-only.
 
-**Status (2026-12-11): image built, not booted yet.** No result for screen, touch or Wi-Fi.
+**Status (2026-12-11): booted on this phone. Screen and Wi-Fi work; touch doesn't.** See
+[Results](#results-2026-12-11).
 
 ## Pinned versions
 
@@ -52,3 +53,43 @@ while the user drags a finger. The report is `/run/hardware-check.txt`. Touch lo
 The image has no Wi-Fi password, so it tests firmware load and scan, not association.
 Orchard's README for this example says how to add one; never commit it. Logs hold the
 phone's identifiers: redact them first.
+
+## Results (2026-12-11)
+
+Booted on the first attempt by the palera1n route, 18.5 s of device work. Kernel
+`7.3.0-rc1-orchard-apple-16k`.
+
+| Part | Result |
+| --- | --- |
+| Screen | Works: the owner reads the console on it; the backlight changes |
+| Touch | **Fails:** no input events while the owner dragged a finger |
+| Wi-Fi | Firmware loads, scan finds 11 networks; joining one not tested |
+| Bluetooth | Controller starts, no errors; pairing not tested |
+| Battery, motion, storage reads | Pass |
+| Charging | Battery reports charging at about 0.6 A from the computer's USB port |
+
+### Touch
+
+```
+apple-hidspi-ts spi0.0: no apple,luna-shape-graffix-calibration; using the firmware's default
+apple-hidspi-ts spi0.0: firmware loaded in 1534 ms (try 1)
+apple-hidspi-ts spi0.0: packet CRC mismatch: 1f 01 48 79 79 79 79 79   (10 times, again every 5 s)
+apple-hidspi-ts spi0.0: no boot message from the firmware
+apple-hidspi-ts spi0.0: no surface descriptor; using defaults
+```
+
+- Same failure as the other D22 (omarchy-a#388) and two D221 units (orchard#404). On
+  orchard#404 the maintainer suspected the start-up order, but this kernel has the reworked
+  start-up and still fails.
+- It is deterministic: all 530 bad packets in the log are identical, over the boot and three
+  driver restarts.
+- The interrupt line keeps firing (about 430 a second) with nobody touching the screen.
+- Not the firmware variant: the phone asks for `C1R1FC0,2`, the one that works on the tested
+  D221; that one, `C1R1FC0,1` and `C1R1FC0,2-W3` all fail the same way.
+- The screen has probably been replaced, more than once (the owner's recollection), and touch
+  works in iOS. One failing D221 also has a replacement screen. That is a lead, not a cause.
+
+Restart the driver without rebooting, as root on the phone: write `spi0.0` to `unbind`, then
+`bind`, in `/sys/bus/spi/drivers/apple-hidspi-ts/`. Firmware in `/lib/firmware/apple` can be
+swapped between the two. Raw logs, not redacted: `~/.local/share/lix/logs/2026-12-11/` on the
+ThinkCentre.
