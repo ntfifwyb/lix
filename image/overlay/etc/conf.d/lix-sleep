@@ -1,0 +1,2 @@
+# Seconds without touch or a button before the phone sleeps; 0 sleeps only on the side button.
+LIX_IDLE=300

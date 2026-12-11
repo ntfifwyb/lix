@@ -143,3 +143,22 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 - **Changed on the installed phone by hand:** installed `bash curl libgcc libstdc++ ripgrep`,
   added `/etc/profile.d/lix-claude.sh`, replaced `usr/libexec/lix/devbox`, ran the installer as
   the user.
+
+## Sleep (2026-12-11)
+
+Tried on the installed phone, then built into the image (`image/build` passes).
+
+- **Works:** the kernel's sleep checks (`pm_test` freezer, devices, platform) and a real
+  s2idle sleep of 104 s: same boot, the CPUs in their sleep state, woken by the side button;
+  Wi-Fi and Tailscale were back without help. With `lix-sleep` running, the user saw the
+  screen go dark after the idle time, come back on the side button, go dark at once on a
+  second press, and come back again with typing working.
+- **Found:** a sleep asked for within ~2 s of a wake is refused (`Some devices failed to
+  suspend`) while the touch driver reloads its firmware; `lix-sleep` tries again 3 s later.
+  The touch driver can't arm wake-on-touch (`wake-on-touch mode report failed (-71)`), so
+  only the side button (and plugging or unplugging a charger) wakes the phone.
+- **Log:** each sleep and wake goes to `/var/log/lix-sleep.log` with the battery level.
+- **Changed on the installed phone by hand:** added `lix-sleep` (service, program, conf.d) to
+  the default runlevel and took `orchard-buttons` out of it.
+- **Not checked yet:** a night off the charger (8 hours: battery drop, Wi-Fi, Tailscale and
+  tmux `main` after the wake).

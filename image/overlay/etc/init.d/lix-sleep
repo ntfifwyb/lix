@@ -1,0 +1,9 @@
+#!/sbin/openrc-run
+description="Sleep on the side button, or when nobody touches the phone"
+# LIX_IDLE: seconds without touch before sleeping (0: only the side button); in /etc/conf.d/lix-sleep.
+supervisor=supervise-daemon
+command=/usr/libexec/lix/sleep
+supervise_daemon_args="--env LIX_IDLE=${LIX_IDLE:-300} --env LIX_GRACE=${LIX_GRACE:-30}"
+respawn_delay=2
+respawn_max=0
+depend() { after lix-drivers lix-ui; }
