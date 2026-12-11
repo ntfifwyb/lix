@@ -89,32 +89,36 @@ apple-hidspi-ts spi0.0: no surface descriptor; using defaults
 - The screen has probably been replaced, more than once (the owner's recollection), and touch
   works in iOS. One failing D221 also has a replacement screen. That is a lead, not a cause.
 
-### Touch: cause not found (2026-12-11)
+### Touch: cause found (2026-12-11)
 
-An earlier version of this section blamed the byte the driver sends while it reads (`0x00`;
-the iPhone XR and 11 use `0xff`). **That was wrong.** With `0xff` the controller does answer
-in the firmware's format (`ef be ad de 80 00 ...`), but it answers the same with no firmware
-loaded at all, so this answer doesn't show that the firmware runs.
+The touch controller hands out its reports only when the host sends a valid empty packet while
+it reads: padding `ef be ad de`, flags `0x80`, zeros, CRC. The driver sends constant `0x00`,
+which the controller answers with its bootloader's words (`1f 01 48 79`).
 
-- Each answer depends on the transfer before it, even across a reset: `0xff` bytes give
-  `ef be ad de 80 00 ...`, `0x00` bytes give the bootloader's `1f 01 48 79`. A write's
-  `ac 27 68 d5` acknowledge also comes without a firmware load.
-- Sending `0xff` stops the interrupt storm (about 430 a second), but there is still no boot
-  message and no surface descriptor.
-- No effect on that, all with `0xff`: acknowledging each packet as the XR does, a 300 us CS
-  delay, `0xff` around the request, skipping the last acknowledge. With `0x00`, quiet time,
-  longer waits and full-length calibrations didn't help either.
+| Host sends while reading | Answer with a finger on the screen |
+| --- | --- |
+| `0x00` (the driver) | bootloader words, no events |
+| `0xff` (as on the iPhone XR and 11) | empty packets: 2 runs, about 800 reads |
+| A valid empty packet | touch reports, about 120 a second: 3 runs, 3,868 reports |
+
+- Measured from userspace (spidev), the owner pressing corners and dragging. The reports are
+  the format the driver already reads (`0x44`). Scaled as the driver does, the corners land at
+  about (83, 115), (1033, 139), (1049, 2363) and (114, 2352) on 1125 x 2436: the right way up.
+- The answers to constant bytes and a write's `ac 27 68 d5` acknowledge come without a firmware
+  load too, so they don't show that the firmware runs.
 - The controller is probably not Apple's: it acknowledges packets with wrong checksums, every
   register read returns `0x206`, and written memory doesn't read back. No phone with an
-  original screen was compared.
-- **Not tested yet:** whether a finger changes any answer or the interrupt line with `0xff`. The
-  first recording was empty because the image has no `nohup`, so the recorder never started.
+  original screen was compared, so whether the change suits those is untested.
+- It never sends the boot message or the surface descriptor, so the driver waits a second and
+  uses its default sizes.
 
-`rec.sh` records the finger test: it cycles through no firmware, firmware with constant reads,
-and firmware with reads only on interrupt, and logs every answer that differs to `/run/rec.log`.
+The fix is `patches/touch-idle-packet.patch`, against Orchard's kernel `6f022a996`. Built as a
+module with clang 19.1.7 and the published config, it loads on the phone with no interrupt
+storm. **Not tested yet:** input events from a finger with this module.
 
-The probe, its scripts, the patched module and notes are in `~/.local/share/lix/touch-fix/` on
-the ThinkCentre. `setup.sh` hands the controller to the probe; `ko.sh` loads the patched module.
+The probe, its scripts, the modules and notes are in `~/.local/share/lix/touch-fix/` on the
+ThinkCentre: `build.sh` builds the module, `ko2.sh` loads it and records events, `setup.sh`
+hands the controller to the probe.
 
 Restart the driver without rebooting, as root on the phone: write `spi0.0` to `unbind`, then
 `bind`, in `/sys/bus/spi/drivers/apple-hidspi-ts/`. Firmware in `/lib/firmware/apple` can be
