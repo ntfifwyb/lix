@@ -5,6 +5,7 @@
 # Inputs kept outside the repo, in ~/.local/share/lix (LIX_DATA):
 #   private/root/.ssh/authorized_keys, private/etc/wpa_supplicant/networks.conf (image/set-wifi)
 #   touch/apple_hidspi_ts.ko and touch/kernel.sha256, the kernel image it was built for
+#   devbox/config, devbox/known_hosts and keys/phone-devbox, the devbox to open (image/set-devbox)
 # The result holds the Wi-Fi password: never publish it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -18,11 +19,12 @@ data=${LIX_DATA:-$HOME/.local/share/lix}
 orchard=$data/orchard-dev-20261211.1210
 work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
 base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
-packages=(wpa_supplicant iw)
+packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu)
 
 [ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
 for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \
-         touch/apple_hidspi_ts.ko touch/kernel.sha256; do
+         touch/apple_hidspi_ts.ko touch/kernel.sha256 \
+         devbox/config devbox/known_hosts keys/phone-devbox; do
   [ -s "$data/$f" ] || { echo "missing $data/$f" >&2; exit 1; }
 done
 
@@ -63,6 +65,12 @@ for f in passwd shadow group gshadow subuid subgid; do # in their backups (passw
 done
 mv "$tree/home/tablet" "$tree/home/$LIX_USER"
 if grep -rIlw tablet "$tree/etc" "$tree/home"; then echo "these still name the user tablet" >&2; exit 1; fi
+# seatd's install script would add the seat group; the user joins it to reach the screen and touch.
+if ! grep -q '^seat:' "$tree/etc/group"; then
+  gid=101; while cut -d: -f3 "$tree/etc/group" | grep -qx $gid; do gid=$((gid + 1)); done
+  echo "seat:x:$gid:$LIX_USER" >> "$tree/etc/group"
+  echo "seat:!::$LIX_USER" >> "$tree/etc/gshadow"
+fi
 
 echo "== add lix's files"
 cp -R "$here/overlay/." "$tree/"
@@ -73,10 +81,23 @@ chmod 755 "$tree"/etc/init.d/lix-* "$tree"/usr/libexec/lix/*
 chmod 700 "$tree/root" "$tree/root/.ssh"
 chmod 600 "$tree/root/.ssh/authorized_keys" "$tree"/etc/wpa_supplicant/*.conf
 echo lix > "$tree/etc/hostname"
+echo "LIX_USER=$LIX_USER" > "$tree/etc/conf.d/lix-ui"
+uid=$(awk -F: -v u="$LIX_USER" '$1 == u { print $3 ":" $4 }' "$tree/etc/passwd")
+ssh=$tree/home/$LIX_USER/.ssh
+install -d -m 700 "$ssh"
+install -m 600 "$data/keys/phone-devbox" "$ssh/id_ed25519"
+install -m 644 "$data/devbox/config" "$data/devbox/known_hosts" "$ssh/"
+chown -R "$uid" "$ssh"
 ln -s /etc/init.d/lix-drivers "$tree/etc/runlevels/boot/lix-drivers"
 # The stock image never mounts /dev/pts, so SSH logins get no terminal.
 ln -s /etc/init.d/devfs "$tree/etc/runlevels/sysinit/devfs"
-ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp "$tree/etc/runlevels/default/"
+ln -s /etc/init.d/udev /etc/init.d/udev-trigger "$tree/etc/runlevels/sysinit/"
+ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/seatd /etc/init.d/lix-ui \
+  "$tree/etc/runlevels/default/"
+
+for link in "$tree"/etc/runlevels/*/*; do # every service named must be installed
+  [ -e "$tree/etc/init.d/${link##*/}" ] || { echo "no service ${link##*/}" >&2; exit 1; }
+done
 
 echo "== pack"
 mkdir -p "$out" "$tmp/pack"

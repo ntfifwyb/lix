@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+description="The phone's screen: a terminal on the devbox, with a touch keyboard"
+# LIX_USER comes from /etc/conf.d/lix-ui, written by image/build.
+uid=$(id -u "$LIX_USER" 2>/dev/null)
+runtime=/run/user/$uid
+supervisor=supervise-daemon
+command=/usr/bin/sway
+command_args="-c /etc/lix/sway.conf"
+command_user=$LIX_USER
+output_log=$runtime/lix-ui.log
+error_log=$runtime/lix-ui.log
+supervise_daemon_args="--env XDG_RUNTIME_DIR=$runtime --env HOME=/home/$LIX_USER
+  --env WLR_RENDERER=pixman --env LIBSEAT_BACKEND=seatd --chdir /home/$LIX_USER"
+respawn_delay=2
+respawn_max=0
+depend() { need udev seatd; after udev-trigger orchard-splash; }
+start_pre() {
+	[ -n "$uid" ] || { eerror "no user $LIX_USER"; return 1; }
+	rm -rf "$runtime" && install -d -m 700 -o "$uid" -g "$uid" "$runtime" || return 1
+	# The image is built without package triggers; do their work once here.
+	[ -n "$(ls /var/cache/fontconfig 2>/dev/null)" ] || fc-cache -s
+	[ -e /etc/udev/hwdb.bin ] || udevadm hwdb --update
+}

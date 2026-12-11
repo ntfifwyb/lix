@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stay attached to the devbox's tmux session "main"; reconnect whenever the link drops.
+while :; do
+  ssh -t -o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+    devbox 'tmux new-session -A -s main'
+  printf '\nNot connected to the devbox; retrying in 3 s.\n'
+  sleep 3
+done

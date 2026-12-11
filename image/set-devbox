@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Choose the devbox the phone's terminal opens, for image/build, outside the repo.
+# Usage: image/set-devbox USER@HOST   (HOST as the phone reaches it, e.g. a LAN address)
+# Makes the phone's own SSH key once, pins HOST's key, and prints the line to authorize.
+set -euo pipefail
+umask 077
+target=${1:?usage: image/set-devbox USER@HOST}
+[[ $target =~ ^([a-z_][a-z0-9_-]*)@([A-Za-z0-9.:-]+)$ ]] || { echo "not USER@HOST: $target" >&2; exit 1; }
+user=${BASH_REMATCH[1]} host=${BASH_REMATCH[2]}
+data=${LIX_DATA:-$HOME/.local/share/lix}
+key=$data/keys/phone-devbox dir=$data/devbox
+mkdir -p "$data/keys" "$dir"
+[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C lix-phone -f "$key"
+ssh-keyscan -T 5 -t ed25519 "$host" 2>/dev/null > "$dir/known_hosts.part"
+[ -s "$dir/known_hosts.part" ] || { echo "no SSH server answered at $host" >&2; exit 1; }
+mv "$dir/known_hosts.part" "$dir/known_hosts"
+printf 'Host devbox\n  HostName %s\n  User %s\n' "$host" "$user" > "$dir/config"
+echo "saved to $dir; on $host, add this line to ~$user/.ssh/authorized_keys:"
+cat "$key.pub"
