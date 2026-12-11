@@ -89,22 +89,29 @@ apple-hidspi-ts spi0.0: no surface descriptor; using defaults
 - The screen has probably been replaced, more than once (the owner's recollection), and touch
   works in iOS. One failing D221 also has a replacement screen. That is a lead, not a cause.
 
-### Touch: cause found, finger test pending (2026-12-11)
+### Touch: cause not found (2026-12-11)
 
-The iPhone X driver sends `0x00` while it reads (`ahts_d221` has no `idle_fill`). This
-controller answers `0x00` with its bootloader's words (`1f 01 48 79`) and `0xff` with firmware
-packets (`ef be ad de 80 00 ...`). The driver already sends `0xff` on the iPhone XR and 11.
+An earlier version of this section blamed the byte the driver sends while it reads (`0x00`;
+the iPhone XR and 11 use `0xff`). **That was wrong.** With `0xff` the controller does answer
+in the firmware's format (`ef be ad de 80 00 ...`), but it answers the same with no firmware
+loaded at all, so this answer doesn't show that the firmware runs.
 
-- Measured by loading the same firmware from userspace (spidev): `0xff` worked in every run
-  that finished; with `0x00`, a longer CS delay, quiet time after the load, skipping the last
-  acknowledge, longer waits and full-length calibrations all failed.
-- The published module with that one byte changed, on the phone: the interrupt storm (about
-  430 a second) stops and a write is acknowledged (`ac 27 68 d5`). There is still no boot
-  message and no surface descriptor, so the driver uses its default sizes.
-- **Not tested yet:** whether a finger gives input events, and whether the corners map right.
+- Each answer depends on the transfer before it, even across a reset: `0xff` bytes give
+  `ef be ad de 80 00 ...`, `0x00` bytes give the bootloader's `1f 01 48 79`. A write's
+  `ac 27 68 d5` acknowledge also comes without a firmware load.
+- Sending `0xff` stops the interrupt storm (about 430 a second), but there is still no boot
+  message and no surface descriptor.
+- No effect on that, all with `0xff`: acknowledging each packet as the XR does, a 300 us CS
+  delay, `0xff` around the request, skipping the last acknowledge. With `0x00`, quiet time,
+  longer waits and full-length calibrations didn't help either.
 - The controller is probably not Apple's: it acknowledges packets with wrong checksums, every
-  register read returns `0x206`, and written memory doesn't read back. The driver's final polls
-  therefore prove nothing on it. No phone with an original screen was compared.
+  register read returns `0x206`, and written memory doesn't read back. No phone with an
+  original screen was compared.
+- **Not tested yet:** whether a finger changes any answer or the interrupt line with `0xff`. The
+  first recording was empty because the image has no `nohup`, so the recorder never started.
+
+`rec.sh` records the finger test: it cycles through no firmware, firmware with constant reads,
+and firmware with reads only on interrupt, and logs every answer that differs to `/run/rec.log`.
 
 The probe, its scripts, the patched module and notes are in `~/.local/share/lix/touch-fix/` on
 the ThinkCentre. `setup.sh` hands the controller to the probe; `ko.sh` loads the patched module.
