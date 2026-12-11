@@ -74,6 +74,8 @@ chmod 700 "$tree/root" "$tree/root/.ssh"
 chmod 600 "$tree/root/.ssh/authorized_keys" "$tree"/etc/wpa_supplicant/*.conf
 echo lix > "$tree/etc/hostname"
 ln -s /etc/init.d/lix-drivers "$tree/etc/runlevels/boot/lix-drivers"
+# The stock image never mounts /dev/pts, so SSH logins get no terminal.
+ln -s /etc/init.d/devfs "$tree/etc/runlevels/sysinit/devfs"
 ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp "$tree/etc/runlevels/default/"
 
 echo "== pack"
