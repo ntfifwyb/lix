@@ -1,0 +1,281 @@
+# What works on the phone and every test run on it: the source of the progress page
+# (scripts/progress_page.py). Add a [[test]] for each test, pass or fail, in the PR that
+# ran it, and update the [[part]] and [[goal]] it changes. The repo is public: no phone
+# identifiers, network names, keys or raw logs here.
+#
+# goal.state: met, in progress, not tested
+# part.state: works, partly, untested, not started
+# test.result: pass, fail, partial
+# test.pr: the PR that recorded it (optional); test.doc: where the details are (optional)
+
+[[goal]]
+what = "From a woken phone, using only the touchscreen, reach a devbox shell over SSH within 15 seconds."
+state = "not tested"
+note = "The screen opens straight into the devbox's tmux; the time from wake to prompt isn't measured yet."
+
+[[goal]]
+what = "Type and run a 40-character command on the touch keyboard, including Ctrl, Esc, Tab and arrows."
+state = "not tested"
+note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40-character command not tried."
+
+[[goal]]
+what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
+state = "in progress"
+note = "Sleep and wake work on the charger; the night off it is next."
+
+[[goal]]
+what = "The same SSH connection works from a Wi-Fi network other than the home one."
+state = "not tested"
+note = "Goes through Tailscale, so it should; needs a hotspot to prove."
+
+[[part]]
+name = "Boot"
+state = "works"
+note = "Installed beside iOS with Orchard. Tethered: each boot starts from the computer over USB."
+
+[[part]]
+name = "Screen"
+state = "works"
+note = "sway with software rendering, 1125x2346 at scale 3, clear of the notch."
+
+[[part]]
+name = "Touch"
+state = "works"
+note = "Needs our driver patch (patches/touch-idle-packet.patch). Several fingers at once untested; can't wake the phone."
+
+[[part]]
+name = "Touch keyboard"
+state = "works"
+note = "wvkbd, with Esc, Ctrl, Tab and arrows on its top row."
+
+[[part]]
+name = "Wi-Fi"
+state = "works"
+note = "Joins the saved network at boot and after sleep. Other networks untested."
+
+[[part]]
+name = "Devbox terminal"
+state = "works"
+note = "SSH over Tailscale into tmux main, reconnecting by itself."
+
+[[part]]
+name = "Claude Code on the phone"
+state = "works"
+note = "Anthropic's linux-arm64-musl build, installed per user."
+
+[[part]]
+name = "Sleep and wake"
+state = "partly"
+note = "s2idle on the side button or after 5 minutes idle; works on the charger, a night off it not tested."
+
+[[part]]
+name = "Battery and charging"
+state = "works"
+note = "Level and status read; charges at about 0.6 A from the computer's USB port."
+
+[[part]]
+name = "Bluetooth"
+state = "untested"
+note = "The controller starts without errors; nothing paired."
+
+[[part]]
+name = "Mobile data"
+state = "not started"
+note = "Next after the MVP."
+
+[[part]]
+name = "Audio and cameras"
+state = "not started"
+note = "Not needed for the MVP."
+
+# Tests, oldest first.
+
+[[test]]
+date = "2026-12-11"
+area = "Boot"
+what = "RAM boot of Orchard's hardware-check image by the palera1n route."
+result = "pass"
+note = "First attempt, 18.5 s of device work; kernel 7.3.0-rc1-orchard-apple-16k."
+pr = 1
+doc = "docs/RAM-BOOT.md#results-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Screen"
+what = "Console on the screen and backlight control (RAM boot)."
+result = "pass"
+pr = 1
+doc = "docs/RAM-BOOT.md#results-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Touch"
+what = "Touch with Orchard's published driver (RAM boot)."
+result = "fail"
+note = "Packet CRC mismatches and no boot message; same as the other D22 and two D221s upstream."
+pr = 1
+doc = "docs/RAM-BOOT.md#touch"
+
+[[test]]
+date = "2026-12-11"
+area = "Wi-Fi"
+what = "Wi-Fi firmware load and scan (RAM boot)."
+result = "pass"
+note = "Scan found 11 networks; joining not tried (no password in that image)."
+pr = 1
+doc = "docs/RAM-BOOT.md#results-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Bluetooth"
+what = "Bluetooth controller start (RAM boot)."
+result = "partial"
+note = "Starts without errors; pairing not tried."
+pr = 1
+doc = "docs/RAM-BOOT.md#results-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Battery and charging"
+what = "Battery, motion sensors, storage reads and charging (RAM boot)."
+result = "pass"
+note = "Charges at about 0.6 A from the computer's USB port."
+pr = 1
+doc = "docs/RAM-BOOT.md#results-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Touch"
+what = "Touch controller probed from user space with a valid empty packet sent while reading."
+result = "pass"
+note = "3,868 touch reports over 3 runs, corners where expected: the cause of the failure."
+pr = 3
+doc = "docs/RAM-BOOT.md#touch-cause-found-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Touch"
+what = "Patched touch driver: four corner presses and one drag."
+result = "pass"
+note = "Exactly five touches, each released, none lost; no interrupt storm."
+pr = 3
+doc = "docs/RAM-BOOT.md#touch-cause-found-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Boot"
+what = "Our built root, unpacked in RAM and entered with chroot."
+result = "pass"
+note = "Touch driver loads, root key login works, Wi-Fi joins the saved network and reaches the internet; Orchard accepts the release."
+pr = 4
+doc = "docs/INSTALL.md#tried-so-far-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Boot"
+what = "Install beside iOS (Orchard 0.4.13, --split 32) and first boot."
+result = "pass"
+note = "Install took 15 s; our services start. Orchard's installer waits 180 s for a ready signal that never comes (known fault, harmless)."
+pr = 6
+doc = "docs/INSTALL.md#installed-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Wi-Fi"
+what = "Installed system joins the saved network by itself."
+result = "pass"
+pr = 6
+doc = "docs/INSTALL.md#installed-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Touch"
+what = "Installed system: a finger gives position and touch events."
+result = "pass"
+pr = 6
+doc = "docs/INSTALL.md#installed-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Boot"
+what = "SSH shells on the installed system."
+result = "fail"
+note = "PTY allocation failed: the stock image never mounts /dev/pts. Fixed in the image (devfs at sysinit)."
+pr = 6
+doc = "docs/INSTALL.md#installed-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Screen"
+what = "sway, the terminal and the touch keyboard start at boot."
+result = "pass"
+note = "Terminal fills the screen above the keyboard; screenshots taken with grim."
+pr = 7
+doc = "docs/INSTALL.md#screen-and-keyboard-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Devbox terminal"
+what = "Reach the devbox over home Wi-Fi."
+result = "fail"
+note = "The devbox's firewall drops SSH from Wi-Fi, as intended; solved with Tailscale instead."
+pr = 7
+doc = "docs/INSTALL.md#screen-and-keyboard-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Devbox terminal"
+what = "Phone reaches the devbox over Tailscale and shows tmux main."
+result = "pass"
+pr = 8
+doc = "docs/INSTALL.md#tailscale-and-the-devbox-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Touch keyboard"
+what = "Typing by touch, with Ctrl, Esc, Tab and arrows; terminal clears the notch."
+result = "pass"
+note = "Confirmed by the owner."
+pr = 8
+doc = "docs/INSTALL.md#tailscale-and-the-devbox-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Claude Code on the phone"
+what = "Install Claude Code with the official script, sign in and run it in the phone shell."
+result = "pass"
+note = "Version 2.1.346 on the 16K-page kernel, with Alpine's ripgrep."
+pr = 9
+doc = "docs/INSTALL.md#claude-code-on-the-phone-2026-12-11"
+
+[[test]]
+date = "2026-12-11"
+area = "Sleep and wake"
+what = "The kernel's sleep checks: pm_test freezer, devices and platform."
+result = "pass"
+note = "Each resumed by itself after 5 s; Wi-Fi up after."
+pr = 10
+
+[[test]]
+date = "2026-12-11"
+area = "Sleep and wake"
+what = "A real s2idle sleep, woken by the side button."
+result = "pass"
+note = "104 s asleep, same boot, CPUs in their sleep state; Wi-Fi and Tailscale back without help."
+pr = 10
+
+[[test]]
+date = "2026-12-11"
+area = "Sleep and wake"
+what = "lix-sleep with the owner: dark when idle, side button wakes, sleeps and wakes again, typing after."
+result = "pass"
+note = "Tested with a 60 s idle time on the charger."
+pr = 10
+
+[[test]]
+date = "2026-12-11"
+area = "Sleep and wake"
+what = "Sleeping again right after a wake."
+result = "fail"
+note = "Refused for ~2 s while the touch driver reloads its firmware; lix-sleep now retries after 3 s."
+pr = 10

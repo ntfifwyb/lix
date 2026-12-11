@@ -20,6 +20,10 @@ if git ls-files | grep -iE '\.(ipsw|im4p|img4|bin|hcd|mtfw|log)$|(^|/)dmesg'; th
   echo "Apple firmware or a raw log is tracked; remove it"; exit 1
 fi
 
+step "unit tests and the progress data"
+python3 -I -m unittest discover -s tests -q
+python3 -I scripts/progress_page.py --check
+
 step "relative links resolve"
 git ls-files '*.md' | while read -r f; do
   { grep -oP '\]\(\K(?!https?:|#|mailto:)[^)#]+' "$f" || true; } | while read -r l; do

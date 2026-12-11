@@ -7,6 +7,13 @@ come first; mobile data is next.
 The spec is `docs/BRIEF.md`; decisions are in `docs/DECISIONS.md`. The workspace rules
 (`~/organizations/CLAUDE.md`) apply.
 
+## Progress page
+
+Every test run on the phone, pass or fail, gets a `[[test]]` in `docs/progress.toml` in the PR
+that ran it, with the `[[part]]` and `[[goal]]` it changes; the details stay in the runbooks.
+After each merge, `scripts/publish-progress.sh` from the updated main republishes
+<https://ntfifwyb.github.io/lix/>.
+
 ## Not doing
 
 - The full Omarchy A desktop.
