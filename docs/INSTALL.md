@@ -32,17 +32,19 @@ The built image holds the Wi-Fi key: never publish it.
 
 ## Install
 
-1. `image/build ~/.local/share/lix/image` (no root or container needed).
+1. `image/build ~/.local/share/lix/image` (no root or container needed). The phone's user gets
+   your user name on this computer; set `LIX_USER` for another.
 2. Check that Orchard's newest dev build still has the kernel in `touch/kernel.sha256`
    (`usr/lib/modules/*/vmlinuz` in its `platform-apple-16k.tar.gz`). The installer always takes
    the newest. If it changed, rebuild the driver first.
-3. On the phone: Settings > General > Transfer or Reset iPhone > Erase All Content and
-   Settings. Set it up with **no passcode and no Face ID**: on iOS 16 this chip can't be entered
-   otherwise.
+3. `sudo pacman -S usbmuxd`: the installer needs it to reach iOS. On the phone: Settings >
+   General > Transfer or Reset iPhone > Erase All Content and Settings. Set it up with **no
+   passcode and no Face ID**: on iOS 16 this chip can't be entered otherwise, even if a passcode
+   was set once and then removed.
 4. In a terminal, with the phone in iOS, unlocked and trusted:
    `~/.local/share/lix/tools-0.4.13/orchard install ~/.local/share/lix/image/index.toml --split 32 --ssh`
    It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
-   user `tablet`.
+   phone's user.
 
 Start the system again later with `orchard launch`. Root shell over the cable:
 `ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
@@ -54,7 +56,8 @@ The built root, unpacked in the phone's RAM and entered with `chroot`:
 - `modprobe` loads our touch driver, and the stock one when the kernel hash differs. No finger
   test this time.
 - Root login with the key works.
-- `wpa_supplicant` starts and scans; `udhcpc` asks for an address. Joining a network not tested.
+- `wpa_supplicant` starts and scans; `udhcpc` asks for an address. With the saved network it
+  joined (WPA2, 5 GHz), got an address and reached the internet.
 - Orchard 0.4.13 reads the release, and it passes Orchard's schema check.
 
 Not tested: the boot itself, OpenRC starting our services, the resize and the install.

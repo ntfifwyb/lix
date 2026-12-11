@@ -38,3 +38,5 @@ new ones at the bottom.
   needs Podman and a long compile here.
 - **Root access?** (decided by Claude, pending review) A key used only for root, kept on the
   ThinkCentre, over the cable and Wi-Fi. No password login over SSH.
+- **The phone's user name?** Not `tablet`. (Default decided by Claude, pending review) The builder's own user name:
+  `image/build` takes it from the computer, so it isn't in the repo.
