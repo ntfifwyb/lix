@@ -1,4 +1,5 @@
-"""Builds the progress page from docs/progress.toml (goals, parts, tests) and main's
+"""Builds the progress page from docs/progress.toml (goals, parts, stack, findings, tests)
+and main's
 merged PRs, as one self-contained index.html.
 
     python3 scripts/progress_page.py OUT_DIR   writes OUT_DIR/index.html
@@ -29,6 +30,11 @@ FIELDS = {
     "part": ({"name", "state"}, {"note"}),
     "test": ({"date", "area", "what", "result"}, {"note", "pr", "doc"}),
 }
+# Kinds without a state: required and optional fields.
+PLAIN = {
+    "stack": ({"layer", "what"}, {"note"}),
+    "finding": ({"title", "body"}, {"links", "pr"}),
+}
 
 
 def slug(heading):
@@ -41,9 +47,36 @@ def anchors(doc):
             if line.startswith("#")}
 
 
+def link_problem(link):
+    """Why a repo path (path#anchor) or URL can't be linked, or None."""
+    if link.startswith("https://"):
+        return None
+    path, _, anchor = link.partition("#")
+    if not (ROOT / path).is_file():
+        return f"{path} doesn't exist"
+    if anchor and anchor not in anchors(path):
+        return f"{path} has no heading #{anchor}"
+    return None
+
+
 def problems(data):
     """Everything wrong with progress.toml, as messages; empty when it is right."""
     out = []
+    for kind, (required, optional) in PLAIN.items():
+        items = data.get(kind, [])
+        if not items:
+            out.append(f"no [[{kind}]] entries")
+        for n, item in enumerate(items, 1):
+            missing, unknown = required - item.keys(), item.keys() - required - optional
+            if missing:
+                out.append(f"{kind} {n}: missing {', '.join(sorted(missing))}")
+            if unknown:
+                out.append(f"{kind} {n}: unknown {', '.join(sorted(unknown))}")
+            for link in item.get("links", []):
+                if (why := link_problem(link)):
+                    out.append(f"{kind} {n}: link {why}")
+            if "pr" in item and not (isinstance(item["pr"], int) and item["pr"] > 0):
+                out.append(f"{kind} {n}: pr must be a PR number")
     for kind, (required, optional) in FIELDS.items():
         items = data.get(kind, [])
         if not items:
@@ -74,12 +107,8 @@ def problems(data):
             out.append(f"{where}: area {test.get('area')!r} is not a [[part]] name")
         if "pr" in test and not (isinstance(test["pr"], int) and test["pr"] > 0):
             out.append(f"{where}: pr must be a PR number")
-        if "doc" in test:
-            path, _, anchor = test["doc"].partition("#")
-            if not (ROOT / path).is_file():
-                out.append(f"{where}: doc {path} doesn't exist")
-            elif anchor and anchor not in anchors(path):
-                out.append(f"{where}: {path} has no heading #{anchor}")
+        if "doc" in test and (why := link_problem(test["doc"])):
+            out.append(f"{where}: {why}" if "heading" in why else f"{where}: doc {why}")
     return out
 
 
@@ -100,6 +129,17 @@ def merged():
 def text(s):
     """Escaped text, with `code` spans."""
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(s))
+
+
+def link(target):
+    """An <a> for a repo path (path#anchor) or a URL; GitHub issues read as repo#n."""
+    m = re.fullmatch(r"https://github\.com/[^/]+/([^/]+)/(?:issues|pull)/(\d+)", target)
+    if target.startswith("https://"):
+        label, url = (f"{m[1]}#{m[2]}" if m else target), target
+    else:
+        path, _, anchor = target.partition("#")
+        label, url = path.rsplit("/", 1)[-1], f"{REPO}/blob/main/{target}"
+    return f'<a href="{html.escape(url)}">{html.escape(label)}</a>'
 
 
 def mark(kind, state):
@@ -135,6 +175,19 @@ def page(data, prs, built):
         out.append(f'<li>{mark("part", p["state"])}<div><b>{text(p["name"])}</b>'
                    f'<span class="state">{p["state"]}</span>'
                    f'{"<p>" + text(p["note"]) + "</p>" if "note" in p else ""}</div></li>')
+    out.append('</ul></section><section><h2>Stack</h2><p class="muted">What runs on the phone, '
+               'from the boot exploit up.</p><ul class="rows stack">')
+    for s in data["stack"]:
+        out.append(f'<li><span class="layer">{text(s["layer"])}</span><div><b>{text(s["what"])}</b>'
+                   f'{"<p>" + text(s["note"]) + "</p>" if "note" in s else ""}</div></li>')
+    out.append('</ul></section><section><h2>Findings</h2><p class="muted">What was found on '
+               'the way, and what was done about it.</p><ul class="rows findings">')
+    for f in data["finding"]:
+        links = [link(x) for x in f.get("links", [])]
+        if "pr" in f:
+            links.append(f'<a href="{REPO}/pull/{f["pr"]}">#{f["pr"]}</a>')
+        out.append(f'<li><div><b>{text(f["title"])}</b><p>{text(f["body"])}</p>'
+                   f'{"<p class=links>" + " · ".join(links) + "</p>" if links else ""}</div></li>')
     out.append('</ul></section><section><h2>Tests</h2><p class="muted">Every test run on the '
                'phone, newest first: ✓ passed, ' + mark("test", "partial") + ' partly, ✗ failed.</p>')
     for date in sorted({t["date"] for t in tests}, reverse=True):
@@ -200,6 +253,9 @@ header, section { display: grid; gap: 14px; }
 .mark .half { background: linear-gradient(90deg, var(--fg) 50%, transparent 50%); }
 .mark .dot { width: 5px; height: 5px; border: 0; background: var(--muted); vertical-align: 2px; }
 .muted .mark { font-size: inherit; }
+.stack li { grid-template-columns: 96px 1fr; }
+.layer { font: 12px/1.9 var(--mono); color: var(--muted); }
+.findings li { grid-template-columns: 1fr; }
 .prs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .prs span { font: 12px var(--mono); color: var(--muted); margin-right: 10px; }
 </style>
