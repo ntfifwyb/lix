@@ -19,7 +19,8 @@ data=${LIX_DATA:-$HOME/.local/share/lix}
 orchard=$data/orchard-dev-20261211.1210
 work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
 base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
-packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu tailscale tailscale-openrc)
+packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu tailscale tailscale-openrc
+          bash curl libgcc libstdc++ ripgrep) # to install and run Claude Code
 
 [ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
 for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \

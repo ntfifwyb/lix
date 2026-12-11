@@ -20,6 +20,10 @@ lacks:
   devbox, attached to its tmux session `main`, reconnecting every 3 s when the link drops.
 - **Tailscale:** `tailscaled` starts at boot, so the phone reaches the devbox by its Tailscale
   address from any network. Nothing on the devbox is opened to the LAN or the internet.
+- **Phone shell and Claude Code:** detach from tmux (Ctrl-b d), then press `p` for a bash shell
+  on the phone; `exit` goes back to the devbox. The image has what Claude Code needs (`bash`,
+  `curl`, `libgcc`, `libstdc++`, Alpine's `ripgrep`) and puts `~/.local/bin` on the path, but
+  not Claude Code itself: it is Anthropic's binary, installed per user (step 6).
 
 The image has no kernel package repository, so `apk upgrade` can't change the kernel.
 
@@ -60,6 +64,11 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
 5. Sign the phone in to Tailscale once, over root SSH: `tailscale up --hostname=lix`, then open
    the URL it prints. In the Tailscale admin page, disable key expiry for `lix`, or it must sign
    in again after 180 days. A reinstall erases this sign-in.
+6. Optional, Claude Code on the phone: in the phone shell (Ctrl-b d, then `p`),
+   `curl -fsSL https://claude.ai/install.sh | bash`, then `claude` and sign in. Typing the
+   sign-in code by touch is error-prone: instead, over root SSH, run
+   `su USER -c "tmux new -s login 'bash -lc \"claude auth login\"'"` on the phone and paste the
+   code there from the ThinkCentre.
 
 The phone's screen opens straight into the devbox terminal. For a shell on the phone itself,
 `ssh iphone` (the installer adds it to `~/.ssh`) with the password you gave the installer.
@@ -125,3 +134,12 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 - **Confirmed by the user:** touch typing works, Ctrl, Esc, Tab and arrows included, and the
   top of the terminal clears the notch.
 - **Not checked yet:** reaching the devbox from a network other than home Wi-Fi.
+
+## Claude Code on the phone (2026-12-11)
+
+- **Works:** Claude Code 2.1.346 (linux-arm64-musl) installs with the official script and runs
+  (`claude --version`) on the 16K-page kernel, using Alpine's `ripgrep`. Signed in with
+  `claude auth login`, the code pasted over root SSH; the user confirmed the phone shell (`p`).
+- **Changed on the installed phone by hand:** installed `bash curl libgcc libstdc++ ripgrep`,
+  added `/etc/profile.d/lix-claude.sh`, replaced `usr/libexec/lix/devbox`, ran the installer as
+  the user.

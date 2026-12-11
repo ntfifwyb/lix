@@ -59,3 +59,13 @@ new ones at the bottom.
 - **How does the phone sign in to Tailscale?** (decided by Claude, pending review) Once by hand
   with the login URL, not an auth key baked into the image: the image would then hold a key
   that can add devices to the tailnet.
+
+## 2026-12-11 (Claude Code on the phone)
+
+- **Run Claude Code on the phone itself?** Yes (the user's choice), so it works without the
+  ThinkCentre.
+- **How to reach a phone shell from the screen?** (decided by Claude, pending review) Detach from
+  tmux, then `p` at the reconnect prompt; no second window or nested tmux.
+- **Put Claude Code in the image?** (decided by Claude, pending review) No: the user installs it
+  with Anthropic's script, which can't run here (ARM), and signs in on the phone; the image
+  only has its dependencies.
