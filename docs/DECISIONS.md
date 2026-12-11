@@ -40,3 +40,13 @@ new ones at the bottom.
   ThinkCentre, over the cable and Wi-Fi. No password login over SSH.
 - **The phone's user name?** Not `tablet`. (Default decided by Claude, pending review) The builder's own user name:
   `image/build` takes it from the computer, so it isn't in the repo.
+
+## 2026-12-11 (screen and keyboard)
+
+- **What draws the screen?** (decided by Claude, pending review) sway with software rendering,
+  `foot` and `wvkbd-mobintl`, all from Alpine. There is no GPU driver in user space; cage, the
+  smaller kiosk compositor, can't place an on-screen keyboard (no layer-shell).
+- **Which tmux session?** (decided by Claude, pending review) `main`, created if missing, so the
+  phone and the ThinkCentre's own terminal can share it.
+- **Open the ThinkCentre's firewall to SSH from Wi-Fi?** No: the phone reaches the devbox through
+  Tailscale (next task); until then it can't connect.

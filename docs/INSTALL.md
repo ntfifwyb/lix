@@ -1,7 +1,7 @@
 # Installing lix on the phone
 
-Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): installed; boot, touch
-and Wi-Fi work.**
+Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): installed; boot, touch,
+Wi-Fi and the terminal screen work; the devbox isn't reached yet.**
 
 ## What is in the image
 
@@ -14,6 +14,10 @@ lacks:
   only on the exact kernel it was built for, checked by the kernel image's hash, because this
   kernel doesn't check modules itself. On any other kernel the stock driver loads: no touch.
 - **Root:** SSH with a key only. The stock image has no way to become root.
+- **Screen:** `lix-ui` runs sway (software rendering, no Xwayland) as the phone's user, through
+  `seatd` and `eudev`. It shows one full-screen `foot` terminal and the `wvkbd` touch keyboard
+  (Esc, Ctrl, Tab, arrows on its top row). The terminal runs `usr/libexec/lix/devbox`: SSH to the
+  devbox, attached to its tmux session `main`, reconnecting every 3 s when the link drops.
 
 The image has no kernel package repository, so `apk upgrade` can't change the kernel.
 
@@ -27,8 +31,12 @@ In `~/.local/share/lix/` on the ThinkCentre:
 | `private/root/.ssh/authorized_keys` | the public half of `keys/phone-root` |
 | `touch/apple_hidspi_ts.ko` | `touch-fix/build.sh` |
 | `touch/kernel.sha256` | `sha256sum vmlinuz` of the kernel the driver was built for |
+| `keys/phone-devbox`, `devbox/config`, `devbox/known_hosts` | `image/set-devbox USER@HOST`: the phone's own key, the devbox's address and its pinned host key |
 
-The built image holds the Wi-Fi key: never publish it.
+`image/set-devbox` prints the phone's public key: add it to `~/.ssh/authorized_keys` on the
+devbox. Delete that line to lock a lost phone out. The image holds the private half.
+
+The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
 
 ## Install
 
@@ -46,8 +54,8 @@ The built image holds the Wi-Fi key: never publish it.
    It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
    phone's user.
 
-On the phone's own screen the login prompt can't be used: there is no keyboard. Sign in with
-`ssh iphone` (the installer adds it to `~/.ssh`) and the password you gave the installer.
+The phone's screen opens straight into the devbox terminal. For a shell on the phone itself,
+`ssh iphone` (the installer adds it to `~/.ssh`) with the password you gave the installer.
 
 Start the system again later with `orchard launch`. Root shell over the cable:
 `ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
@@ -81,3 +89,18 @@ Orchard 0.4.13, `--split 32`, palera1n access; the install itself took 15 s.
   installer waits 180 s and says the system wasn't ready. Neither blocks use.
 - To read touch events, read whole events: `dd if=/dev/input/event1 bs=24 | hexdump -C`
   (BusyBox `hexdump` alone reads too little and gets `Invalid argument`).
+
+## Screen and keyboard (2026-12-11)
+
+Tried on the installed phone by hand, then built into the image (`image/build` passes).
+
+- **Works:** sway starts as the user at boot; the terminal fills the screen above the keyboard
+  (1125x2346 at scale 3, so 375x782 points); the keyboard draws its Esc, Ctrl, Tab and arrow row.
+  Screenshots with `grim` over root SSH.
+- **Not reached yet:** the devbox. The ThinkCentre's firewall (ufw) drops SSH from Wi-Fi, so the
+  terminal shows `Operation timed out` and keeps retrying. Decided: wait for Tailscale rather than
+  open the firewall; tmux on the devbox gets tested end to end then.
+- **Not checked:** typing on the touch keyboard (needs a finger on the phone), and whether
+  `gaps top 30` clears the notch.
+- **Changed on the installed phone by hand:** installed the packages, added `lix-ui`, `seatd`,
+  `udev` and `udev-trigger` to their runlevels, put the user in `seat`.
