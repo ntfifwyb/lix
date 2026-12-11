@@ -107,7 +107,7 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 - **Not reached yet:** the devbox. The ThinkCentre's firewall (ufw) drops SSH from Wi-Fi, so the
   terminal shows `Operation timed out` and keeps retrying. Decided: wait for Tailscale rather than
   open the firewall; tmux on the devbox gets tested end to end then.
-- **Not checked:** typing on the touch keyboard (needs a finger on the phone), and whether
+- **Checked later (Tailscale step):** typing by touch works, Ctrl, Esc, Tab and arrows included;
   `gaps top 30` clears the notch.
 - **Changed on the installed phone by hand:** installed the packages, added `lix-ui`, `seatd`,
   `udev` and `udev-trigger` to their runlevels, put the user in `seat`.
@@ -122,3 +122,6 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 - **Fixed:** Tailscale's service needs `net`, which nothing provided; `lix-dhcp` now does.
 - **Changed on the installed phone by hand:** installed the two packages, added `tailscale` to
   the default runlevel, replaced `lix-dhcp`, pointed `~/.ssh/config` at the Tailscale address.
+- **Confirmed by the user:** touch typing works, Ctrl, Esc, Tab and arrows included, and the
+  top of the terminal clears the notch.
+- **Not checked yet:** reaching the devbox from a network other than home Wi-Fi.
