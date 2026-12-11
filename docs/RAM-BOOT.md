@@ -3,7 +3,8 @@
 Boots Linux from RAM on the iPhone X to check the screen, touch and Wi-Fi. Nothing is
 installed; the image never mounts the phone's storage and sets it read-only.
 
-**Status (2026-12-11): booted on this phone. Screen and Wi-Fi work; touch doesn't.** See
+**Status (2026-12-11): booted on this phone. Screen and Wi-Fi work; touch works
+with our driver patch, loaded by hand after the boot.** See
 [Results](#results-2026-12-11).
 
 ## Pinned versions
@@ -62,7 +63,7 @@ Booted on the first attempt by the palera1n route, 18.5 s of device work. Kernel
 | Part | Result |
 | --- | --- |
 | Screen | Works: the owner reads the console on it; the backlight changes |
-| Touch | **Fails:** no input events while the owner dragged a finger |
+| Touch | **Fails with the published driver;** works with [our patch](#touch-cause-found-2026-12-11) |
 | Wi-Fi | Firmware loads, scan finds 11 networks; joining one not tested |
 | Bluetooth | Controller starts, no errors; pairing not tested |
 | Battery, motion, storage reads | Pass |
@@ -88,6 +89,39 @@ apple-hidspi-ts spi0.0: no surface descriptor; using defaults
   D221; that one, `C1R1FC0,1` and `C1R1FC0,2-W3` all fail the same way.
 - The screen has probably been replaced, more than once (the owner's recollection), and touch
   works in iOS. One failing D221 also has a replacement screen. That is a lead, not a cause.
+
+### Touch: cause found (2026-12-11)
+
+The touch controller hands out its reports only when the host sends a valid empty packet while
+it reads: padding `ef be ad de`, flags `0x80`, zeros, CRC. The driver sends constant `0x00`,
+which the controller answers with its bootloader's words (`1f 01 48 79`).
+
+| Host sends while reading | Answer with a finger on the screen |
+| --- | --- |
+| `0x00` (the driver) | bootloader words, no events |
+| `0xff` (as on the iPhone XR and 11) | empty packets: 2 runs, about 800 reads |
+| A valid empty packet | touch reports, about 120 a second: 3 runs, 3,868 reports |
+
+- Measured from userspace (spidev), the owner pressing corners and dragging. The reports are
+  the format the driver already reads (`0x44`). Scaled as the driver does, the corners land at
+  about (83, 115), (1033, 139), (1049, 2363) and (114, 2352) on 1125 x 2436: the right way up.
+- The answers to constant bytes and a write's `ac 27 68 d5` acknowledge come without a firmware
+  load too, so they don't show that the firmware runs.
+- The controller is probably not Apple's: it acknowledges packets with wrong checksums, every
+  register read returns `0x206`, and written memory doesn't read back. No phone with an
+  original screen was compared, so whether the change suits those is untested.
+- It never sends the boot message or the surface descriptor, so the driver waits a second and
+  uses its default sizes.
+
+The fix is `patches/touch-idle-packet.patch`, against Orchard's kernel `6f022a996`. Built as a
+module with clang 19.1.7 and the published config, it loads on the phone with no interrupt
+storm. Finger test with it: four corner presses and one drag gave exactly five touches, each
+released, none lost, at (101, 67), (1050, 103), (994, 2334), (61, 2334) and down the middle.
+Not tested: several fingers at once, sleep and wake.
+
+The probe, its scripts, the modules and notes are in `~/.local/share/lix/touch-fix/` on the
+ThinkCentre: `build.sh` builds the module, `ko2.sh` loads it and records events, `setup.sh`
+hands the controller to the probe.
 
 Restart the driver without rebooting, as root on the phone: write `spi0.0` to `unbind`, then
 `bind`, in `/sys/bus/spi/drivers/apple-hidspi-ts/`. Firmware in `/lib/firmware/apple` can be
