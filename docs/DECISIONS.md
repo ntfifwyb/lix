@@ -1,0 +1,27 @@
+# Decisions
+
+Seeded from the backlog brief (`docs/BRIEF.md`). Each entry: question, choice, reason. Add
+new ones at the bottom.
+
+## 2026-12-11 (backlog brief)
+
+- **Priority order?** Screen, touch and Wi-Fi, then mobile data, then everything else. The
+  phone's job is SSH to the devbox; cameras and audio don't matter.
+- **Build on Orchard or our own port?** [Orchard](https://github.com/OrchardLinux/orchard):
+  it already boots Linux on this model, with the screen and Wi-Fi reported working.
+- **Which system?** Minimal, with our own interface: Alpine base, full-screen terminal, touch
+  keyboard. Not the Omarchy A desktop.
+- **Is a tethered boot acceptable?** Yes. There is no known way around it on this chip, so
+  design for long uptime and good sleep.
+- **Can the phone be erased?** Yes, it's a spare.
+- **Keep iOS?** No: Linux gets the whole disk in the end. Linux runs beside iOS until the MVP
+  works and booting without iOS is confirmed on this chip; then iOS is deleted.
+- **What shows on wake?** The devbox: a full-screen terminal attached to a persistent tmux
+  session on the ThinkCentre.
+- **What if touch fails?** Fix the driver first. Touch is the first milestone, and no
+  interface work starts until it works.
+- **How does it reach the ThinkCentre from outside?** Tailscale; nothing is exposed to the
+  internet.
+- **What if the phone is lost?** An SSH key used only by this phone, revocable from the
+  ThinkCentre. No PIN: whoever holds the phone has the devbox until the key is revoked.
+- **Name and visibility?** `lix`, public, under `ntfifwyb`.
