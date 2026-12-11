@@ -65,7 +65,10 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
    the URL it prints. In the Tailscale admin page, disable key expiry for `lix`, or it must sign
    in again after 180 days. A reinstall erases this sign-in.
 6. Optional, Claude Code on the phone: in the phone shell (Ctrl-b d, then `p`),
-   `curl -fsSL https://claude.ai/install.sh | bash`, then `claude` and sign in.
+   `curl -fsSL https://claude.ai/install.sh | bash`, then `claude` and sign in. Typing the
+   sign-in code by touch is error-prone: instead, over root SSH, run
+   `su USER -c "tmux new -s login 'bash -lc \"claude auth login\"'"` on the phone and paste the
+   code there from the ThinkCentre.
 
 The phone's screen opens straight into the devbox terminal. For a shell on the phone itself,
 `ssh iphone` (the installer adds it to `~/.ssh`) with the password you gave the installer.
@@ -135,7 +138,8 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 ## Claude Code on the phone (2026-12-11)
 
 - **Works:** Claude Code 2.1.346 (linux-arm64-musl) installs with the official script and runs
-  (`claude --version`) on the 16K-page kernel, using Alpine's `ripgrep`.
+  (`claude --version`) on the 16K-page kernel, using Alpine's `ripgrep`. Signed in with
+  `claude auth login`, the code pasted over root SSH; the user confirmed the phone shell (`p`).
 - **Changed on the installed phone by hand:** installed `bash curl libgcc libstdc++ ripgrep`,
   added `/etc/profile.d/lix-claude.sh`, replaced `usr/libexec/lix/devbox`, ran the installer as
   the user.
