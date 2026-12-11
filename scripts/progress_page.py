@@ -149,65 +149,98 @@ def mark(kind, state):
     return f'<span class="mark" title="{state}"><i class="{look}"></i></span>'
 
 
+def note(item, key="note"):
+    return f'<p class="note">{text(item[key])}</p>' if key in item else ""
+
+
+def links_of(item, doc_label="details"):
+    out = [link(x) for x in item.get("links", [])]
+    if "doc" in item:
+        out.append(f'<a href="{REPO}/blob/main/{html.escape(item["doc"])}">{doc_label}</a>')
+    if "pr" in item:
+        out.append(f'<a href="{REPO}/pull/{item["pr"]}">#{item["pr"]}</a>')
+    return f'<p class="links">{" · ".join(out)}</p>' if out else ""
+
+
+def row(kind, state, title, *rest):
+    return (f'<li>{mark(kind, state)}<div><b>{title}</b><span class="state">{state}</span>'
+            f'{"".join(rest)}</div></li>')
+
+
+SECTIONS = ["Goals", "Parts", "Stack", "Findings", "Tests", "Merged"]
+
+
 def page(data, prs, built):
     goals, parts, tests = data["goal"], data["part"], data["test"]
     results = [t["result"] for t in tests]
     tiles = [
         (sum(g["state"] == "met" for g in goals), f"of {len(goals)} goals met"),
         (sum(p["state"] == "works" for p in parts), f"of {len(parts)} parts working"),
-        (len(tests), f"tests run: {results.count('pass')} passed, {results.count('fail')} failed"),
+        (len(tests), f"tests: {results.count('pass')} passed, {results.count('fail')} failed"),
         (len(prs), "PRs merged"),
     ]
-    out = [HEAD, '<div class="wrap"><header><p class="eyebrow">Progress · built ',
-           built, '</p><h1>lix</h1><p>Linux on the owner\'s iPhone X, so the phone becomes a '
-           'pocket terminal for their devbox. Everything below comes from <a href="', REPO,
+    nav = "".join(f'<a href="#{s.lower()}">{s}</a>' for s in SECTIONS)
+    out = [HEAD, f'<nav class="bar"><b>lix</b>{nav}<span>built {built}</span></nav>',
+           '<div class="wrap"><header><p>Linux on the owner\'s iPhone X (A11, D22), so the phone '
+           'becomes a pocket terminal for their devbox. From <a href="', REPO,
            '/blob/main/docs/progress.toml">docs/progress.toml</a> and the merged PRs of <a href="',
            REPO, '">the repository</a>.</p><div class="tiles">']
     out += [f'<div class="tile"><b>{n}</b><span>{html.escape(label)}</span></div>' for n, label in tiles]
-    out.append('</div></header><section><h2>Goals</h2><p class="muted">The MVP\'s success '
-               'criteria, from the brief.</p><ul class="rows">')
-    for g in goals:
-        out.append(f'<li>{mark("goal", g["state"])}<div><b>{text(g["what"])}</b>'
-                   f'<span class="state">{g["state"]}</span>'
-                   f'{"<p>" + text(g["note"]) + "</p>" if "note" in g else ""}</div></li>')
-    out.append('</ul></section><section><h2>Parts</h2><ul class="rows">')
-    for p in parts:
-        out.append(f'<li>{mark("part", p["state"])}<div><b>{text(p["name"])}</b>'
-                   f'<span class="state">{p["state"]}</span>'
-                   f'{"<p>" + text(p["note"]) + "</p>" if "note" in p else ""}</div></li>')
-    out.append('</ul></section><section><h2>Stack</h2><p class="muted">What runs on the phone, '
-               'from the boot exploit up.</p><ul class="rows stack">')
-    for s in data["stack"]:
-        out.append(f'<li><span class="layer">{text(s["layer"])}</span><div><b>{text(s["what"])}</b>'
-                   f'{"<p>" + text(s["note"]) + "</p>" if "note" in s else ""}</div></li>')
-    out.append('</ul></section><section><h2>Findings</h2><p class="muted">What was found on '
-               'the way, and what was done about it.</p><ul class="rows findings">')
-    for f in data["finding"]:
-        links = [link(x) for x in f.get("links", [])]
-        if "pr" in f:
-            links.append(f'<a href="{REPO}/pull/{f["pr"]}">#{f["pr"]}</a>')
-        out.append(f'<li><div><b>{text(f["title"])}</b><p>{text(f["body"])}</p>'
-                   f'{"<p class=links>" + " · ".join(links) + "</p>" if links else ""}</div></li>')
-    out.append('</ul></section><section><h2>Tests</h2><p class="muted">Every test run on the '
-               'phone, newest first: ✓ passed, ' + mark("test", "partial") + ' partly, ✗ failed.</p>')
-    for date in sorted({t["date"] for t in tests}, reverse=True):
-        out.append(f'<h3>{date}</h3><ul class="rows">')
-        for t in reversed([t for t in tests if t["date"] == date]):
-            links = []
-            if "doc" in t:
-                links.append(f'<a href="{REPO}/blob/main/{html.escape(t["doc"])}">details</a>')
-            if "pr" in t:
-                links.append(f'<a href="{REPO}/pull/{t["pr"]}">#{t["pr"]}</a>')
-            note = f'<p>{text(t["note"])}</p>' if "note" in t else ""
-            out.append(f'<li>{mark("test", t["result"])}<div><b>{text(t["what"])}</b>'
-                       f'<span class="state">{html.escape(t["area"])}</span>{note}'
-                       f'{"<p class=links>" + " · ".join(links) + "</p>" if links else ""}</div></li>')
-        out.append("</ul>")
-    out.append('</section><section><h2>Merged</h2><ol class="prs">')
+    out.append('</div></header><div class="grid">')
+
+    out.append('<div class="col"><section id="goals"><h2>Goals</h2><ul class="rows">')
+    out += [row("goal", g["state"], text(g["what"]), note(g)) for g in goals]
+    out.append('</ul></section><section id="stack"><h2>Stack</h2><ul class="rows stack">')
+    out += [f'<li><span class="layer">{text(s["layer"])}</span><div><b>{text(s["what"])}</b>'
+            f'{note(s)}</div></li>' for s in data["stack"]]
+    out.append('</ul></section></div><div class="col"><section id="parts"><h2>Parts</h2><ul class="rows">')
+    out += [row("part", p["state"], text(p["name"]), note(p)) for p in parts]
+    out.append('</ul></section><section id="findings"><h2>Findings</h2><ul class="rows fold">')
+    out += [f'<li><details><summary><b>{text(f["title"])}</b></summary>'
+            f'{note(f, "body")}{links_of(f)}</details></li>' for f in data["finding"]]
+    out.append('</ul></section></div></div>')
+
+    counts = {r: results.count(r) for r in STATES["test"]}
+    names = {"pass": "passed", "partial": "partly", "fail": "failed"}
+    chips = [f'<button class="on" data-f="all">all {len(tests)}</button>']
+    chips += [f'<button data-f="{r}">{STATES["test"][r] if len(STATES["test"][r]) == 1 else "◐"} '
+              f'{names[r]} {n}</button>' for r, n in counts.items() if n]
+    areas = sorted({t["area"] for t in tests})
+    chips.append('<select aria-label="area"><option value="">every part</option>' +
+                 "".join(f'<option>{html.escape(a)}</option>' for a in areas) + '</select>')
+    chips.append('<button data-open>expand all</button>')
+    out.append(f'<section id="tests"><h2>Tests</h2><div class="chips">{"".join(chips)}</div>'
+               '<ul class="rows fold tests">')
+    for t in reversed(tests):
+        out.append(f'<li data-r="{t["result"]}" data-a="{html.escape(t["area"])}"><details><summary>'
+                   f'{mark("test", t["result"])}<span><b>{text(t["what"])}</b>'
+                   f'<span class="state">{html.escape(t["area"])} · {t["date"]}</span></span></summary>'
+                   f'{note(t)}{links_of(t)}</details></li>')
+    out.append('</ul></section><section id="merged"><h2>Merged</h2><ol class="prs">')
     out += [f'<li><span>{d}</span><a href="{REPO}/pull/{n}">#{n}</a> {html.escape(t)}</li>'
             for d, n, t in prs]
-    out.append("</ol></section></div>\n</html>\n")
+    out.append("</ol></section></div>" + SCRIPT + "\n</html>\n")
     return "".join(out)
+
+
+SCRIPT = """<script>
+const list = document.querySelector('.tests'), sel = document.querySelector('.chips select');
+let r = 'all';
+function show() {
+  for (const li of list.children)
+    li.hidden = (r !== 'all' && li.dataset.r !== r) || (sel.value && li.dataset.a !== sel.value);
+}
+document.querySelectorAll('.chips [data-f]').forEach(b => b.onclick = () => {
+  r = b.dataset.f; document.querySelectorAll('.chips [data-f]').forEach(x => x.classList.toggle('on', x === b)); show();
+});
+sel.onchange = show;
+const all = document.querySelector('[data-open]');
+all.onclick = () => {
+  const open = all.textContent === 'expand all';
+  list.querySelectorAll('details').forEach(d => d.open = open);
+  all.textContent = open ? 'collapse all' : 'expand all';
+};
+</script>"""
 
 
 HEAD = """<!doctype html>
@@ -221,43 +254,65 @@ HEAD = """<!doctype html>
 :root { --bg: #000; --panel: #0d0d0d; --fg: #ececec; --muted: #9a9a9a; --rule: #262626;
   color-scheme: dark;
   --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, Menlo, Consolas, monospace; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
-.wrap { max-width: 860px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-left)) 64px;
-  display: grid; gap: 44px; }
-h1, h2, h3 { margin: 0; line-height: 1.1; }
-h1 { font-size: clamp(40px, 9vw, 64px); letter-spacing: -0.02em; }
-h2 { font-size: 26px; }
-h3 { font: 600 13px var(--mono); color: var(--muted); margin-top: 8px; }
+html { scroll-padding-top: 52px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--body); }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: baseline;
+  padding: 10px max(16px, env(safe-area-inset-left)); background: rgba(0,0,0,.9);
+  backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule); overflow-x: auto;
+  white-space: nowrap; font-size: 13px; }
+.bar b { font: 700 16px var(--mono); margin-right: 4px; }
+.bar a { color: var(--muted); text-decoration: none; }
+.bar a:hover { color: var(--fg); }
+.bar span { margin-left: auto; font: 12px var(--mono); color: var(--muted); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-left)) 48px;
+  display: grid; gap: 28px; }
+.grid, .col { display: grid; gap: 28px; align-content: start; }
+@media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+h2 { margin: 0; font-size: 18px; }
 p { margin: 0; }
 a { color: var(--fg); text-underline-offset: 2px; }
-code { font: 13px var(--mono); }
-.muted, .state { color: var(--muted); }
-.eyebrow { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-header, section { display: grid; gap: 14px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+code { font: 12px var(--mono); }
+.muted, .state, .note { color: var(--muted); }
+header, section { display: grid; gap: 10px; }
+header > p { color: var(--muted); max-width: 70ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px;
   background: var(--rule); border: 1px solid var(--rule); }
-.tile { background: var(--panel); padding: 12px 14px; display: grid; gap: 2px; }
-.tile b { font-size: 30px; font-variant-numeric: tabular-nums; }
-.tile span { font-size: 13px; color: var(--muted); }
+.tile { background: var(--panel); padding: 8px 12px; display: flex; gap: 8px; align-items: baseline; }
+.tile b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 12px; color: var(--muted); }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule);
   border: 1px solid var(--rule); }
-.rows li { background: var(--panel); padding: 10px 14px; display: grid; grid-template-columns: 26px 1fr; gap: 8px; }
+.rows li { background: var(--panel); padding: 6px 10px; display: grid; grid-template-columns: 20px 1fr; gap: 6px; }
+.rows li[hidden] { display: none; }
 .rows b { font-weight: 600; }
-.rows .state { font: 12px var(--mono); margin-left: 8px; white-space: nowrap; }
-.rows p { color: var(--muted); font-size: 14px; }
-.rows .links { font-size: 13px; }
-.mark { font-size: 17px; line-height: 1.3; text-align: center; }
-.mark i { display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+.rows .state { font: 11px var(--mono); margin-left: 8px; }
+.note { font-size: 13px; }
+.links { font-size: 12px; margin-top: 2px; }
+.stack li { grid-template-columns: 84px 1fr; }
+.layer { font: 11px/1.9 var(--mono); color: var(--muted); }
+.fold li { grid-template-columns: 1fr; padding: 0; }
+.fold summary { padding: 6px 10px; cursor: pointer; list-style: none; display: grid;
+  grid-template-columns: 20px 1fr; gap: 6px; }
+.fold summary::-webkit-details-marker { display: none; }
+#findings summary { grid-template-columns: 1fr; }
+#findings summary b::before { content: "▸ "; color: var(--muted); }
+#findings details[open] summary b::before { content: "▾ "; }
+.fold details > :not(summary) { padding: 0 10px 8px 36px; }
+#findings details > :not(summary) { padding-left: 22px; }
+.fold summary:hover { background: #151515; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button, .chips select { font: 12px var(--mono); color: var(--muted); background: var(--panel);
+  border: 1px solid var(--rule); padding: 3px 9px; border-radius: 999px; cursor: pointer; }
+.chips .on { color: var(--fg); border-color: var(--muted); }
+.mark { font-size: 15px; line-height: 1.3; text-align: center; }
+.mark i { display: inline-block; width: 11px; height: 11px; border-radius: 50%;
   border: 1.5px solid var(--fg); box-sizing: border-box; vertical-align: -1px; }
 .mark .full { background: var(--fg); }
 .mark .half { background: linear-gradient(90deg, var(--fg) 50%, transparent 50%); }
 .mark .dot { width: 5px; height: 5px; border: 0; background: var(--muted); vertical-align: 2px; }
-.muted .mark { font-size: inherit; }
-.stack li { grid-template-columns: 96px 1fr; }
-.layer { font: 12px/1.9 var(--mono); color: var(--muted); }
-.findings li { grid-template-columns: 1fr; }
-.prs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.prs span { font: 12px var(--mono); color: var(--muted); margin-right: 10px; }
+.prs { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.prs span { font: 12px var(--mono); color: var(--muted); margin-right: 8px; }
 </style>
 """
 
