@@ -50,3 +50,12 @@ new ones at the bottom.
   phone and the ThinkCentre's own terminal can share it.
 - **Open the ThinkCentre's firewall to SSH from Wi-Fi?** No: the phone reaches the devbox through
   Tailscale (next task); until then it can't connect.
+
+## 2026-12-11 (Tailscale)
+
+- **Which devbox address does the phone use?** (decided by Claude, pending review) The
+  ThinkCentre's Tailscale IP, not its MagicDNS name: it works whether or not the phone's DNS
+  goes through Tailscale.
+- **How does the phone sign in to Tailscale?** (decided by Claude, pending review) Once by hand
+  with the login URL, not an auth key baked into the image: the image would then hold a key
+  that can add devices to the tailnet.

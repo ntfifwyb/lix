@@ -4,4 +4,4 @@ supervisor=supervise-daemon
 command=/usr/libexec/lix/dhcp
 respawn_delay=2
 respawn_max=0
-depend() { after lix-drivers; }
+depend() { after lix-drivers; provide net; }
