@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Build lix's Alpine root as an Orchard release, without root, containers or the phone.
 # Usage: image/build OUTPUT_DIRECTORY
+# LIX_USER names the phone's user account; by default, the same name as yours here.
 # Inputs kept outside the repo, in ~/.local/share/lix (LIX_DATA):
 #   private/root/.ssh/authorized_keys, private/etc/wpa_supplicant/networks.conf (image/set-wifi)
 #   touch/apple_hidspi_ts.ko and touch/kernel.sha256, the kernel image it was built for
 # The result holds the Wi-Fi password: never publish it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+export LIX_USER=${LIX_USER:-$(id -un)} # before fakeroot, which makes us root
+[[ $LIX_USER =~ ^[a-z_][a-z0-9_-]{0,30}$ && $LIX_USER != root ]] || { echo "bad user name: $LIX_USER" >&2; exit 1; }
 [ -n "${FAKEROOTKEY:-}" ] || exec fakeroot "$0" "$@"
 umask 022
 
@@ -51,6 +54,16 @@ tar -xzf "$work/dl/apk-tools-static-3.0.12-r0.apk" -C "$tmp" sbin/apk.static 2>/
 "$tmp/sbin/apk.static" --root "$tree" --arch aarch64 --no-scripts --no-cache \
   --keys-dir "$tree/etc/apk/keys" --repositories-file "$tree/etc/apk/repositories" add "${packages[@]}"
 
+echo "== name the user $LIX_USER"
+! grep -q "^$LIX_USER:" "$tree/etc/passwd" "$tree/etc/group" || { echo "$LIX_USER is already a system name" >&2; exit 1; }
+for f in passwd shadow group gshadow subuid subgid; do # in their backups (passwd-) too
+  for f in "$tree/etc/$f" "$tree/etc/$f-"; do
+    [ ! -f "$f" ] || sed -i -E "s#(^|[:,/])tablet(\$|[:,])#\1$LIX_USER\2#g" "$f"
+  done
+done
+mv "$tree/home/tablet" "$tree/home/$LIX_USER"
+if grep -rIlw tablet "$tree/etc" "$tree/home"; then echo "these still name the user tablet" >&2; exit 1; fi
+
 echo "== add lix's files"
 cp -R "$here/overlay/." "$tree/"
 cp -R "$data/private/." "$tree/"
@@ -68,6 +81,6 @@ mkdir -p "$out" "$tmp/pack"
 tar --numeric-owner -cf "$tmp/rootfs.tar" -C "$tree" .
 ORCHARD_WORK=$tmp/pack python3 -I "$orchard/boot/root-image/build-inside.py" "$tmp/rootfs.tar" "$out"
 cp "$work/dl/logo.bin" "$out/"
-python3 -I "$here/manifest.py" "$out"
+python3 -I "$here/manifest.py" "$out" "$LIX_USER"
 chmod 700 "$out"
 echo "built $out/index.toml"
