@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Ask for a Wi-Fi network and save it for image/build, outside the repo. Run again to add another.
+set -euo pipefail
+umask 077
+file=${LIX_DATA:-$HOME/.local/share/lix}/private/etc/wpa_supplicant/networks.conf
+read -rp 'Wi-Fi name: ' ssid
+read -rsp 'Password (not shown): ' password; echo
+# Keep the derived key only, not the password.
+network=$(printf '%s\n' "$password" | wpa_passphrase "$ssid" | sed '/#psk=/d; /^#/d')
+[[ $network == network=* ]] || { echo "$network" >&2; exit 1; }
+mkdir -p "$(dirname "$file")"
+printf '%s\n' "$network" >> "$file"
+echo "saved to $file"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Keep an address on wlan0: ask until a server answers, then renew.
+until [ -e /sys/class/net/wlan0 ]; do sleep 1; done
+exec udhcpc -f -i wlan0 -t 5 -T 2 -A 5 -x hostname:lix

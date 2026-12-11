@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Build lix's Alpine root as an Orchard release, without root, containers or the phone.
+# Usage: image/build OUTPUT_DIRECTORY
+# Inputs kept outside the repo, in ~/.local/share/lix (LIX_DATA):
+#   private/root/.ssh/authorized_keys, private/etc/wpa_supplicant/networks.conf (image/set-wifi)
+#   touch/apple_hidspi_ts.ko and touch/kernel.sha256, the kernel image it was built for
+# The result holds the Wi-Fi password: never publish it.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+[ -n "${FAKEROOTKEY:-}" ] || exec fakeroot "$0" "$@"
+umask 022
+
+out=$(realpath -m "${1:?usage: image/build OUTPUT_DIRECTORY}")
+data=${LIX_DATA:-$HOME/.local/share/lix}
+orchard=$data/orchard-dev-20261211.1210
+work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
+base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
+packages=(wpa_supplicant iw)
+
+[ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
+for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \
+         touch/apple_hidspi_ts.ko touch/kernel.sha256; do
+  [ -s "$data/$f" ] || { echo "missing $data/$f" >&2; exit 1; }
+done
+
+fetch() { # fetch URL SHA256: into $work/dl
+  local f=$work/dl/${1##*/}
+  [ -f "$f" ] || { curl -fsSL -o "$f.part" "$1" && mv "$f.part" "$f"; }
+  echo "$2  $f" | sha256sum -c --quiet
+}
+mkdir -p "$work/dl"
+fetch $base/root.blocks.zst b53c4bf8b468a115db8b69c6e390890921075fe3de9ff1edb19c7f7aaaba21d3
+fetch $base/root.map.json ca14cf8717a7a051554d0324ad94c39c06e7cef3faadb0c25d158240f041830f
+fetch $base/logo.bin bc32c058a645bbbbf8d58e42b2b8d31ace4cd8acaf3560b238157f052f085264
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/apk-tools-static-3.0.12-r0.apk a29b3998d0c6e12203ec3dcb77c7341560ba378395c8d7b109273bd11a9d3ade
+
+tmp=$(mktemp -d "$work/build.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+tree=$tmp/tree
+
+echo "== unpack the published root"
+python3 -I "$here/unpack-root.py" "$work/dl/root.blocks.zst" "$work/dl/root.map.json" "$tmp/base.img"
+mkdir "$tree"
+debugfs -R "rdump / $tree" "$tmp/base.img" 2>"$tmp/rdump.log"
+rm -rf "$tree/lost+found" "$tmp/base.img"
+[ "$(grep -vc '^debugfs ' "$tmp/rdump.log" || true)" = 0 ] || { cat "$tmp/rdump.log" >&2; exit 1; }
+
+echo "== add ${packages[*]}"
+tar -xzf "$work/dl/apk-tools-static-3.0.12-r0.apk" -C "$tmp" sbin/apk.static 2>/dev/null
+# No ARM code can run here, so package scripts are skipped; none of these packages needs one.
+"$tmp/sbin/apk.static" --root "$tree" --arch aarch64 --no-scripts --no-cache \
+  --keys-dir "$tree/etc/apk/keys" --repositories-file "$tree/etc/apk/repositories" add "${packages[@]}"
+
+echo "== add lix's files"
+cp -R "$here/overlay/." "$tree/"
+cp -R "$data/private/." "$tree/"
+install -Dm 644 -t "$tree/usr/lib/lix" "$data/touch/apple_hidspi_ts.ko" "$data/touch/kernel.sha256"
+chown -hR 0:0 "$tree/root" "$tree/etc/wpa_supplicant" "$tree/usr/lib/lix" "$tree/usr/libexec/lix"
+chmod 755 "$tree"/etc/init.d/lix-* "$tree"/usr/libexec/lix/*
+chmod 700 "$tree/root" "$tree/root/.ssh"
+chmod 600 "$tree/root/.ssh/authorized_keys" "$tree"/etc/wpa_supplicant/*.conf
+echo lix > "$tree/etc/hostname"
+ln -s /etc/init.d/lix-drivers "$tree/etc/runlevels/boot/lix-drivers"
+ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp "$tree/etc/runlevels/default/"
+
+echo "== pack"
+mkdir -p "$out" "$tmp/pack"
+tar --numeric-owner -cf "$tmp/rootfs.tar" -C "$tree" .
+ORCHARD_WORK=$tmp/pack python3 -I "$orchard/boot/root-image/build-inside.py" "$tmp/rootfs.tar" "$out"
+cp "$work/dl/logo.bin" "$out/"
+python3 -I "$here/manifest.py" "$out"
+chmod 700 "$out"
+echo "built $out/index.toml"

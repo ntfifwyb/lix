@@ -1,0 +1,8 @@
+#!/bin/sh
+# Load lix's touch driver. The kernel doesn't check that a module was built for it, so a
+# changed kernel gets its own driver instead: no touch, but no crash either.
+if cd "/usr/lib/modules/$(uname -r)" && sha256sum -cs /usr/lib/lix/kernel.sha256; then
+    exec insmod /usr/lib/lix/apple_hidspi_ts.ko
+fi
+echo "lix: the touch driver was built for another kernel; loading the stock one" > /dev/kmsg
+exec modprobe --ignore-install apple_hidspi_ts

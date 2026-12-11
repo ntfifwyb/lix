@@ -1,0 +1,60 @@
+# Installing lix on the phone
+
+Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): image built and
+its parts tried in the phone's RAM; not installed yet.**
+
+## What is in the image
+
+`image/build` takes Orchard's published Minimal Linux v0.3.4 root (Alpine 3.24) and adds what it
+lacks:
+
+- **Wi-Fi:** `wpa_supplicant`, kept running, and `udhcpc`, which keeps asking for an address.
+- **Drivers:** loaded at boot and as devices appear (`lix-drivers`).
+- **Touch:** our patched driver replaces the stock one (`modprobe.d/lix-touch.conf`). It loads
+  only on the exact kernel it was built for, checked by the kernel image's hash, because this
+  kernel doesn't check modules itself. On any other kernel the stock driver loads: no touch.
+- **Root:** SSH with a key only. The stock image has no way to become root.
+
+The image has no kernel package repository, so `apk upgrade` can't change the kernel.
+
+## Local inputs, never committed
+
+In `~/.local/share/lix/` on the ThinkCentre:
+
+| What | Made by |
+| --- | --- |
+| `private/etc/wpa_supplicant/networks.conf` | `image/set-wifi`, run in a terminal; asks for the network and password |
+| `private/root/.ssh/authorized_keys` | the public half of `keys/phone-root` |
+| `touch/apple_hidspi_ts.ko` | `touch-fix/build.sh` |
+| `touch/kernel.sha256` | `sha256sum vmlinuz` of the kernel the driver was built for |
+
+The built image holds the Wi-Fi key: never publish it.
+
+## Install
+
+1. `image/build ~/.local/share/lix/image` (no root or container needed).
+2. Check that Orchard's newest dev build still has the kernel in `touch/kernel.sha256`
+   (`usr/lib/modules/*/vmlinuz` in its `platform-apple-16k.tar.gz`). The installer always takes
+   the newest. If it changed, rebuild the driver first.
+3. On the phone: Settings > General > Transfer or Reset iPhone > Erase All Content and
+   Settings. Set it up with **no passcode and no Face ID**: on iOS 16 this chip can't be entered
+   otherwise.
+4. In a terminal, with the phone in iOS, unlocked and trusted:
+   `~/.local/share/lix/tools-0.4.13/orchard install ~/.local/share/lix/image/index.toml --split 32 --ssh`
+   It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
+   user `tablet`.
+
+Start the system again later with `orchard launch`. Root shell over the cable:
+`ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
+
+## Tried so far (2026-12-11)
+
+The built root, unpacked in the phone's RAM and entered with `chroot`:
+
+- `modprobe` loads our touch driver, and the stock one when the kernel hash differs. No finger
+  test this time.
+- Root login with the key works.
+- `wpa_supplicant` starts and scans; `udhcpc` asks for an address. Joining a network not tested.
+- Orchard 0.4.13 reads the release, and it passes Orchard's schema check.
+
+Not tested: the boot itself, OpenRC starting our services, the resize and the install.

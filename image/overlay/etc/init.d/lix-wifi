@@ -1,0 +1,7 @@
+#!/sbin/openrc-run
+description="Join Wi-Fi"
+supervisor=supervise-daemon
+command=/usr/libexec/lix/wifi
+respawn_delay=2
+respawn_max=0
+depend() { after lix-drivers; }

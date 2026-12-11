@@ -1,0 +1,10 @@
+#!/sbin/openrc-run
+description="Load the drivers of the devices present, and of those that appear later"
+start() {
+    ebegin "Loading drivers"
+    echo /usr/libexec/lix/hotplug > /proc/sys/kernel/hotplug
+    for alias in /sys/bus/*/devices/*/modalias; do
+        [ -r "$alias" ] && modprobe -qb "$(cat "$alias")" 2>/dev/null
+    done
+    eend 0
+}
