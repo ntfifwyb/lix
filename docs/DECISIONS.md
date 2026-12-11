@@ -69,3 +69,12 @@ new ones at the bottom.
 - **Put Claude Code in the image?** (decided by Claude, pending review) No: the user installs it
   with Anthropic's script, which can't run here (ARM), and signs in on the phone; the image
   only has its dependencies.
+
+## 2026-12-11 (progress page)
+
+- **A progress page?** Yes (the user's request, like nfsh's), on GitHub Pages from a `gh-pages`
+  branch that holds the page alone.
+- **Where do test results live?** (decided by Claude, pending review) One `[[test]]` per test
+  in `docs/progress.toml`, checked by `.local-ci`; the runbooks keep the details and the page
+  links to them. Hand-written, because a test on the phone needs the owner's eyes and no log
+  says what they saw.
