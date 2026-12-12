@@ -546,8 +546,8 @@ pr = 23
 
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
-body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status."
-links = ["patches/m1n1-show-notch.patch", "scripts/build-m1n1", "docs/INSTALL.md#the-screen-beside-the-notch-2026-12-12"]
+body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
+links = ["patches/m1n1-show-notch.patch", "scripts/build-m1n1", "docs/INSTALL.md#the-screen-beside-the-notch-2026-12-12", "https://github.com/OrchardLinux/m1n1/pull/43"]
 pr = 18
 
 
