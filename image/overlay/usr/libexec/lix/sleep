@@ -1,0 +1,158 @@
+#!/usr/bin/python3
+"""Put the phone to sleep (s2idle) on the side button or when nobody touches it.
+
+The side button sleeps and wakes. After LIX_IDLE seconds without touch or a button it sleeps
+by itself. Only the side button lights the screen: any other wake (a charger plugged,
+unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
+battery level and charge, to measure drain. Wi-Fi is off while it sleeps.
+"""
+import glob
+import os
+import selectors
+import struct
+import time
+
+EVENT = struct.Struct("qqHHi")  # struct input_event on 64-bit ARM
+EV_KEY, KEY_POWER = 1, 116
+LOG = "/var/log/lix-sleep.log"
+BATTERY = "/sys/class/power_supply/macsmc-battery"
+
+
+def decide(event, screen_on, since_wake, now, idle, deadline):
+    """What to do after an event: returns (sleep now?, screen on?, deadline to sleep at).
+
+    event: "power" (side button pressed), "input" (any other touch or button),
+    "timeout" (the deadline passed), "woke" (just resumed), "failed" (the kernel refused the
+    sleep before it began). since_wake: seconds since the last resume. idle=0 never sleeps by
+    itself. deadline: the current one, kept when an event changes nothing.
+    """
+    never = float("inf")
+    awake = now + idle if idle else never
+    if event == "timeout":
+        return True, False, never
+    if event in ("woke", "failed"):  # stay dark and sleep again in 3 s, unless the side button
+        return False, False, now + 3  # follows; a refused sleep is a driver still resuming
+    if event == "power":
+        if screen_on and since_wake > 2:  # the press that woke us arrives late: not a sleep
+            return True, False, never
+        return False, True, awake
+    if not screen_on:  # a charger or the touch firmware reloading doesn't light a dark phone
+        return False, False, deadline
+    return False, True, awake
+
+
+def device(name):
+    for path in glob.glob("/sys/class/input/event*/device/name"):
+        with open(path) as f:
+            if f.read().strip() == name:
+                return "/dev/input/" + path.split("/")[4]
+    raise SystemExit(f"no input device {name!r}")
+
+
+def write(path, value):
+    with open(path, "w") as f:
+        f.write(value)
+
+
+def screen(on):
+    for bl in glob.glob("/sys/class/backlight/*/bl_power"):
+        write(bl, "0" if on else "4")
+
+
+def battery():
+    """Level, charge in mAh (finer than %, to measure drain over a short sleep) and status."""
+    def read(name):
+        with open(f"{BATTERY}/{name}") as f:
+            return f.read().strip()
+    try:
+        mah = int(read("charge_now")) // 1000
+        return f"battery {read('capacity')}% {mah} mAh {read('status').lower()}"
+    except (OSError, ValueError):
+        return "battery unknown"
+
+
+def log(message):
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    with open(LOG, "a") as f:
+        f.write(f"{stamp} {message}\n")
+
+
+def radios(on):
+    """Wi-Fi: the kernel keeps the A11's Wi-Fi chip powered over sleep."""
+    for kill in glob.glob("/sys/class/rfkill/rfkill*"):
+        try:
+            with open(kill + "/type") as f:
+                if f.read().strip() == "wlan":
+                    write(kill + "/soft", "0" if on else "1")
+        except OSError:
+            pass
+
+
+def suspend():
+    """Sleep until a wake source fires; returns whether the phone really slept."""
+    radios(False)
+    with open("/sys/power/wakeup_count") as f:
+        count = f.read().strip()
+    log(f"sleep, {battery()}")
+    start = time.time()
+    try:  # the count write fails if a wakeup arrived since we read it
+        write("/sys/power/wakeup_count", count)
+        write("/sys/power/state", "freeze")
+        error = None
+    except OSError as e:
+        error = e.strerror
+    asleep = round(time.time() - start)
+    radios(True)
+    # The kernel can report an error after a real sleep, when a driver fails to resume.
+    log(f"{'wake' if error is None else 'woke with ' + error} after {asleep} s, {battery()}")
+    return error is None or asleep >= 5
+
+
+def main():
+    idle = int(os.environ.get("LIX_IDLE", "300"))
+    buttons = device("Apple SMC power/lid events")
+    touch = device("Apple iPhone X Touchscreen")
+    sel = selectors.DefaultSelector()
+    for path in (buttons, touch):
+        sel.register(os.open(path, os.O_RDONLY | os.O_NONBLOCK), selectors.EVENT_READ, path)
+
+    def drain():
+        """Read pending events; "power" if the side button went down, "input" if anything else."""
+        seen = None
+        for key, _ in sel.select(0):
+            try:
+                data = os.read(key.fd, EVENT.size * 64)
+            except BlockingIOError:
+                continue
+            for i in range(0, len(data) - EVENT.size + 1, EVENT.size):
+                _, _, kind, code, value = EVENT.unpack_from(data, i)
+                if key.data == buttons and kind == EV_KEY and code == KEY_POWER and value == 1:
+                    seen = "power"
+                elif kind and seen is None:
+                    seen = "input"
+        return seen
+
+    woke = time.monotonic()
+    _, screen_on, deadline = decide("power", False, 0, woke, idle, 0)
+    screen(True)
+    while True:
+        now = time.monotonic()
+        sel.select(None if deadline == float("inf") else max(0.0, deadline - now))
+        event = drain()
+        now = time.monotonic()
+        if event is None and now < deadline:
+            continue
+        go, on, deadline = decide(event or "timeout", screen_on, now - woke, now, idle, deadline)
+        if on != screen_on:
+            screen(on)
+            screen_on = on
+        if go:
+            slept = suspend()
+            woke = time.monotonic()
+            _, on, deadline = decide("woke" if slept else "failed", screen_on, 0, woke, idle, deadline)
+            screen(on)
+            screen_on = on
+
+
+if __name__ == "__main__":
+    main()

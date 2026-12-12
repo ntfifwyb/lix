@@ -82,3 +82,19 @@ new ones at the bottom.
   it stays technical: a Stack section (versions, from the boot exploit up) and a Findings
   section (root causes and fixes) beside the goals, parts and tests. A page for everyone comes
   only when the project is done.
+
+## 2026-12-11 (sleep)
+
+- **Sleep or only darken the screen?** (decided by Claude, pending review) Sleep (s2idle): the
+  kernel's checks and a real sleep passed on this phone, and a dark screen alone keeps the CPUs
+  and Wi-Fi running all night.
+- **When does it sleep?** (decided by Claude, pending review) On the side button, and after
+  5 minutes without touch or a button (`LIX_IDLE` in `/etc/conf.d/lix-sleep`; 0 sleeps only
+  on the button). The side button also wakes it; touch can't (the touch driver's wake mode
+  fails).
+- **What does a wake show?** (decided by Claude, pending review; changed 2026-12-12) Only the
+  side button lights the screen: its press reaches lix-sleep just after the wake. Any other
+  wake stays dark and sleeps again after 3 s. Lighting every wake for 30 s (the first version)
+  made the phone light up by itself while charging: the SMC wakes it as the charge changes.
+- **Orchard's button demo?** Taken out of the boot: it crashes on this phone, and lix-sleep
+  owns the side button and the backlight.

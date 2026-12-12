@@ -104,7 +104,9 @@ ln -s /etc/init.d/lix-drivers "$tree/etc/runlevels/boot/lix-drivers"
 ln -s /etc/init.d/devfs "$tree/etc/runlevels/sysinit/devfs"
 ln -s /etc/init.d/udev /etc/init.d/udev-trigger "$tree/etc/runlevels/sysinit/"
 ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/seatd /etc/init.d/lix-ui /etc/init.d/tailscale \
-  "$tree/etc/runlevels/default/"
+  /etc/init.d/lix-sleep "$tree/etc/runlevels/default/"
+# Orchard's button demo crashes on this phone; lix-sleep owns the side button and the backlight.
+rm -f "$tree/etc/runlevels/default/orchard-buttons"
 
 for link in "$tree"/etc/runlevels/*/*; do # every service named must be installed
   [ -e "$tree/etc/init.d/${link##*/}" ] || { echo "no service ${link##*/}" >&2; exit 1; }

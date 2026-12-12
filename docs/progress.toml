@@ -22,7 +22,7 @@ note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
 state = "in progress"
-note = "Sleep and wake work on the charger; the night off it is next."
+note = "Failed 2026-12-12: asleep draws ~280 mA, as much as idling awake, so a full battery lasts ~10 h. Needs Orchard's kernel to power down the display pipe and the CPUs in sleep."
 
 [[goal]]
 what = "The same SSH connection works from a Wi-Fi network other than the home one."
@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle on the side button or after 5 minutes idle; works on the charger, a night off it not tested."
+note = "s2idle on the side button or after 5 minutes idle; wakes cleanly, but saves no power (~280 mA asleep), so the phone needs the charger overnight."
 
 [[part]]
 name = "Battery and charging"
@@ -161,6 +161,12 @@ title = "Claude Code runs on a 16K-page musl kernel"
 body = "Anthropic's linux-arm64-musl build (2.1.346) runs on the 16K-page kernel with Alpine's `ripgrep`; the image ships its dependencies (`bash curl libgcc libstdc++ ripgrep`), not the binary."
 links = ["docs/INSTALL.md#claude-code-on-the-phone-2026-12-11"]
 pr = 9
+
+[[finding]]
+title = "s2idle on the A11 draws as much as idling awake"
+body = "Asleep the phone draws 263–311 mA, the same as awake with the screen dark (270–310 mA over 40 s averages), so a full battery (2883 mAh) lasts ~10 h either way. Switching Wi-Fi off or unloading the sensor drivers changes nothing measurable. The CPUs reach only `WFI-S2IDLE` (no power-gated state); the screen runs on `simple-framebuffer`, the pipe iBoot set up, so the display domains (`disp0_fe`, `disp0_be`, `mipi_dsi`) stay on; and on the T8015 Orchard's kernel keeps the PCIe ports (Wi-Fi, NVMe) up over sleep. Lower needs kernel work."
+links = ["docs/INSTALL.md#sleep-2026-12-11"]
+pr = 10
 
 # Tests, oldest first.
 
@@ -352,4 +358,44 @@ area = "Sleep and wake"
 what = "Sleeping again right after a wake."
 result = "fail"
 note = "Refused for ~2 s while the touch driver reloads its firmware; lix-sleep now retries after 3 s."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "A night asleep off the charger."
+result = "fail"
+note = "Slept at 22:35 at 100% (2883 mAh full) and never logged a wake; flat by 12:00, so it drew at least ~210 mA on average, about as much as awake. Needed a tethered cold start."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Asleep on the charger: the screen stays dark until the side button."
+result = "fail"
+note = "Woke by itself 4 times in 25 min while charging (`macsmc-input` wakeups, logged as `Resource busy`) and lit the screen each time; a wake now stays dark unless the side button follows."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Drain asleep off the charger, measured in mAh."
+result = "fail"
+note = "56 min asleep (3378 s), 924 → 677 mAh: 263 mA. Awake with the screen dark it draws 320–420 mA (`current_now` under `force-discharge`), so s2idle saves about a third: a full battery lasts ~11 h asleep."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Charger wakes stay dark and sleep again."
+result = "pass"
+note = "Two SMC wakes on the charger went back to sleep 3–12 s later; plugging in woke it the same way."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Drain asleep with Wi-Fi and Bluetooth switched off for the sleep."
+result = "fail"
+note = "27 min asleep (1630 s), 710 → 569 mAh: 311 mA, no better than with the radios on (263 mA). Awake, screen dark, from the battery (40 s averages): 307 mA, 271 with Wi-Fi off, 298 with the AOP sensor drivers unloaded, 276 again: all within the noise."
 pr = 10
