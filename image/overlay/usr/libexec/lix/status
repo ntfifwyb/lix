@@ -1,12 +1,14 @@
 #!/bin/sh
 # The status line beside the notch, for swaybar: the battery level, e.g. "67%". It speaks
 # the i3bar protocol because sway's status_edge_padding, which keeps the text clear of the
-# screen's round corner, only applies to it.
+# screen's round corner, only applies to it. The block is 64 points wide, text centred, and
+# sits 10 points from the edge, so the text is centred on the right ear: the notch is 209 of
+# the 375 points, leaving 83 for each ear, centred at 333.5 (375 - 10 - 64/2 = 333).
 b=/sys/class/power_supply/macsmc-battery/capacity
 echo '{"version":1}'
 echo '['
 while :; do
 	if [ -r $b ]; then t="$(cat $b)%"; else t=; fi
-	echo "[{\"full_text\":\"$t\",\"separator\":false}],"
+	echo "[{\"full_text\":\"$t\",\"separator\":false,\"separator_block_width\":0,\"min_width\":64,\"align\":\"center\"}],"
 	sleep 30
 done
