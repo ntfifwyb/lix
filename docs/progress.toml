@@ -536,6 +536,14 @@ result = "pass"
 note = "`pad=2x2` in `/etc/lix/foot.ini` (foot scales it by 3: 6 px), accepted by `foot --check-config`; on a `grim` screenshot the prompt starts at x 7 px and the outer keys at x 6 px."
 pr = 22
 
+[[test]]
+date = "2026-12-12"
+area = "Touch keyboard"
+what = "A held key repeats (backspace keeps deleting), and no key copy pops up above the keyboard."
+result = "pass"
+note = "`patches/wvkbd-hold-no-popup.patch` on wvkbd 0.19.4: a touch move releases the key only when the finger leaves it, and `kbd_draw_key` no longer draws the popup. Rebuilt with `scripts/build-wvkbd`, installed as `/usr/bin/wvkbd-lix` over root SSH, `rc-service lix-ui restart`. Checked by the user on the phone."
+pr = 23
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status."
@@ -555,3 +563,10 @@ title = "Screen: foot keeps scrollback even with `lines=0`"
 body = "foot rounds its scrollback up to whole screens, so `[scrollback] lines=0` still lets a swipe scroll back a little, and foot then draws its position marker (default colours: `regular0` on `bright4`, a blue box at the right edge). `indicator-position=none` hides it."
 links = ["image/overlay/etc/lix/foot.ini"]
 pr = 21
+
+
+[[finding]]
+title = "Touch keyboard: a held key never repeated"
+body = "wvkbd 0.19.4 releases the pressed key on every touch motion event (`kbd_motion_key`). The touchscreen reports small moves while a finger rests, so a held key was released within milliseconds and the client never started repeating. Our patch releases it only when the finger leaves the key; key repeat then comes from sway's defaults."
+links = ["patches/wvkbd-hold-no-popup.patch", "scripts/build-wvkbd"]
+pr = 23

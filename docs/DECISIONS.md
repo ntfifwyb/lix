@@ -122,3 +122,5 @@ new ones at the bottom.
   user's shell; SSH stays keys only.
 - **Prompt?** `user@iphonex:~$`, by the user: Alpine's default shows only the host.
 - **Scrollbar?** None, by the user: foot's scrollback marker is hidden.
+- **Key popup?** None, by the user: no copy of the pressed key above the keyboard.
+- **Held keys?** Repeat, like a hardware keyboard, by the user.
