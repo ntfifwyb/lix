@@ -4,7 +4,7 @@
 The side button sleeps and wakes. After LIX_IDLE seconds without touch or a button it sleeps
 by itself. Only the side button lights the screen: any other wake (a charger plugged,
 unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
-battery level and charge, to measure drain.
+battery level and charge, to measure drain. Wi-Fi and Bluetooth are off while it sleeps.
 """
 import glob
 import os
@@ -77,8 +77,18 @@ def log(message):
         f.write(f"{stamp} {message}\n")
 
 
+def radios(on):
+    """Wi-Fi and Bluetooth: the kernel keeps the A11's Wi-Fi chip powered over sleep."""
+    for soft in glob.glob("/sys/class/rfkill/rfkill*/soft"):
+        try:
+            write(soft, "0" if on else "1")
+        except OSError:
+            pass
+
+
 def suspend():
     """Sleep until a wake source fires; returns whether the phone really slept."""
+    radios(False)
     with open("/sys/power/wakeup_count") as f:
         count = f.read().strip()
     log(f"sleep, {battery()}")
@@ -90,6 +100,7 @@ def suspend():
     except OSError as e:
         error = e.strerror
     asleep = round(time.time() - start)
+    radios(True)
     # The kernel can report an error after a real sleep, when a driver fails to resume.
     log(f"{'wake' if error is None else 'woke with ' + error} after {asleep} s, {battery()}")
     return error is None or asleep >= 5
