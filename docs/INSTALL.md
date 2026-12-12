@@ -173,3 +173,8 @@ Tried on the installed phone, then built into the image (`image/build` passes).
 - **Wi-Fi off while asleep, Bluetooth never on:** `lix-sleep` blocks Wi-Fi (rfkill) before each
   sleep and unblocks it after; it reassociates in ~3 s. Bluetooth isn't used, so its drivers
   are blacklisted (`/etc/modprobe.d/lix-no-bluetooth.conf`).
+- **Measured again (2026-12-12):** with Wi-Fi off for the sleep, 311 mA over 27 min. Awake with
+  the screen dark it draws 270–310 mA, and neither Wi-Fi off nor the sensor drivers unloaded
+  move that beyond the noise. Asleep costs as much as idling awake: the display pipe stays on
+  (`simple-framebuffer`) and the CPUs reach only `WFI-S2IDLE`. The phone needs the charger
+  overnight until the kernel powers these down.

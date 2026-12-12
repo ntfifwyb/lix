@@ -163,8 +163,8 @@ links = ["docs/INSTALL.md#claude-code-on-the-phone-2026-12-11"]
 pr = 9
 
 [[finding]]
-title = "s2idle on the A11 saves only a third of the power"
-body = "Asleep the phone draws 263 mA against 320–420 mA awake with the screen dark. The CPUs reach only `WFI-S2IDLE` (no power-gated state), and on the T8015 Orchard's kernel keeps the PCIe ports (Wi-Fi, NVMe) and the display domains up over sleep; sleep current was never measured upstream."
+title = "s2idle on the A11 draws as much as idling awake"
+body = "Asleep the phone draws 263–311 mA, the same as awake with the screen dark (270–310 mA over 40 s averages), so a full battery (2883 mAh) lasts ~10 h either way. Switching Wi-Fi off or unloading the sensor drivers changes nothing measurable. The CPUs reach only `WFI-S2IDLE` (no power-gated state); the screen runs on `simple-framebuffer`, the pipe iBoot set up, so the display domains (`disp0_fe`, `disp0_be`, `mipi_dsi`) stay on; and on the T8015 Orchard's kernel keeps the PCIe ports (Wi-Fi, NVMe) up over sleep. Lower needs kernel work."
 links = ["docs/INSTALL.md#sleep-2026-12-11"]
 pr = 10
 
@@ -390,4 +390,12 @@ area = "Sleep and wake"
 what = "Charger wakes stay dark and sleep again."
 result = "pass"
 note = "Two SMC wakes on the charger went back to sleep 3–12 s later; plugging in woke it the same way."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Drain asleep with Wi-Fi and Bluetooth switched off for the sleep."
+result = "fail"
+note = "27 min asleep (1630 s), 710 → 569 mAh: 311 mA, no better than with the radios on (263 mA). Awake, screen dark, from the battery (40 s averages): 307 mA, 271 with Wi-Fi off, 298 with the AOP sensor drivers unloaded, 276 again: all within the noise."
 pr = 10
