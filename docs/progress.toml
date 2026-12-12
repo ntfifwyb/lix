@@ -21,7 +21,7 @@ note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40
 
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
-state = "blocked"
+state = "in progress"
 note = "Failed 2026-12-12: asleep draws ~280 mA, as much as idling awake, so a full battery lasts ~10 h. Needs Orchard's kernel to power down the display pipe and the CPUs in sleep."
 
 [[goal]]
