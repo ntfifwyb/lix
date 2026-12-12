@@ -83,7 +83,11 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
 The phone's screen opens straight into the devbox terminal. For a shell on the phone itself,
 `ssh iphone` (the installer adds it to `~/.ssh`) with the password you gave the installer.
 
-Start the system again later with `orchard launch`. Root shell over the cable:
+**Starting it (every cold start):** `scripts/boot-phone`, in a terminal you can see. The iPhone X
+can't start Linux on its own: the exploit only runs from DFU mode, so each power-on needs the
+cable and the DFU buttons. The script waits for DFU and Orchard counts the button steps; a
+miss lands in recovery (with `orchard recovery auto-boot off`, set 2026-12-12) or iOS, so run
+it again. `scripts/boot-phone --m1n1 FILE` starts a local m1n1. Root shell over the cable:
 `ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
 
 ## Tried so far (2026-12-11)
