@@ -92,8 +92,9 @@ new ones at the bottom.
   5 minutes without touch or a button (`LIX_IDLE` in `/etc/conf.d/lix-sleep`; 0 sleeps only
   on the button). The side button also wakes it; touch can't (the touch driver's wake mode
   fails).
-- **What does a wake show?** (decided by Claude, pending review) Every wake lights the screen;
-  if nobody touches it within 30 s (a charger plugged or unplugged), it sleeps again. Cheaper
-  than guessing what woke it, and a press never leaves a dark screen.
+- **What does a wake show?** (decided by Claude, pending review; changed 2026-12-12) Only the
+  side button lights the screen: its press reaches lix-sleep just after the wake. Any other
+  wake stays dark and sleeps again after 3 s. Lighting every wake for 30 s (the first version)
+  made the phone light up by itself while charging: the SMC wakes it as the charge changes.
 - **Orchard's button demo?** Taken out of the boot: it crashes on this phone, and lix-sleep
   owns the side button and the backlight.

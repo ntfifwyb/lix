@@ -2,8 +2,8 @@
 """Put the phone to sleep (s2idle) on the side button or when nobody touches it.
 
 The side button sleeps and wakes. After LIX_IDLE seconds without touch or a button it sleeps
-by itself. Every wake lights the screen; a wake nobody follows up (a charger plugged or
-unplugged) sleeps again after LIX_GRACE seconds. Each sleep and wake is logged with the
+by itself. Only the side button lights the screen: any other wake (a charger plugged,
+unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
 battery level and charge, to measure drain.
 """
 import glob
@@ -18,25 +18,27 @@ LOG = "/var/log/lix-sleep.log"
 BATTERY = "/sys/class/power_supply/macsmc-battery"
 
 
-def decide(event, screen_on, since_wake, now, idle, grace):
+def decide(event, screen_on, since_wake, now, idle, deadline):
     """What to do after an event: returns (sleep now?, screen on?, deadline to sleep at).
 
     event: "power" (side button pressed), "input" (any other touch or button),
-    "timeout" (the deadline passed), "woke" (just resumed), "failed" (the kernel refused the sleep before it began).
-    since_wake: seconds since the last resume. idle=0 never sleeps by itself.
+    "timeout" (the deadline passed), "woke" (just resumed), "failed" (the kernel refused the
+    sleep before it began). since_wake: seconds since the last resume. idle=0 never sleeps by
+    itself. deadline: the current one, kept when an event changes nothing.
     """
     never = float("inf")
+    awake = now + idle if idle else never
     if event == "timeout":
         return True, False, never
-    if event == "woke":
-        return False, True, now + grace
-    if event == "failed":  # usually a driver still resuming (touch takes ~1.5 s): try again
-        return False, False, now + 3
-    if event == "power" and since_wake > 2:  # the press that woke us arrives late: not a sleep
-        if screen_on:
+    if event in ("woke", "failed"):  # stay dark and sleep again in 3 s, unless the side button
+        return False, False, now + 3  # follows; a refused sleep is a driver still resuming
+    if event == "power":
+        if screen_on and since_wake > 2:  # the press that woke us arrives late: not a sleep
             return True, False, never
-        return False, True, now + idle if idle else never
-    return False, True, now + idle if idle else never
+        return False, True, awake
+    if not screen_on:  # a charger or the touch firmware reloading doesn't light a dark phone
+        return False, False, deadline
+    return False, True, awake
 
 
 def device(name):
@@ -95,7 +97,6 @@ def suspend():
 
 def main():
     idle = int(os.environ.get("LIX_IDLE", "300"))
-    grace = int(os.environ.get("LIX_GRACE", "30"))
     buttons = device("Apple SMC power/lid events")
     touch = device("Apple iPhone X Touchscreen")
     sel = selectors.DefaultSelector()
@@ -119,7 +120,7 @@ def main():
         return seen
 
     woke = time.monotonic()
-    _, screen_on, deadline = decide("input", True, 0, woke, idle, grace)
+    _, screen_on, deadline = decide("power", False, 0, woke, idle, 0)
     screen(True)
     while True:
         now = time.monotonic()
@@ -128,14 +129,14 @@ def main():
         now = time.monotonic()
         if event is None and now < deadline:
             continue
-        go, on, deadline = decide(event or "timeout", screen_on, now - woke, now, idle, grace)
+        go, on, deadline = decide(event or "timeout", screen_on, now - woke, now, idle, deadline)
         if on != screen_on:
             screen(on)
             screen_on = on
         if go:
             slept = suspend()
             woke = time.monotonic()
-            _, on, deadline = decide("woke" if slept else "failed", screen_on, 0, woke, idle, grace)
+            _, on, deadline = decide("woke" if slept else "failed", screen_on, 0, woke, idle, deadline)
             screen(on)
             screen_on = on
 

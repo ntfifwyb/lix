@@ -13,8 +13,8 @@ loader.exec_module(sleep)
 NEVER = float("inf")
 
 
-def decide(event, screen_on=True, since_wake=60, idle=300, grace=30):
-    return sleep.decide(event, screen_on, since_wake, 1000, idle, grace)
+def decide(event, screen_on=True, since_wake=60, idle=300, deadline=1100):
+    return sleep.decide(event, screen_on, since_wake, 1000, idle, deadline)
 
 
 class Decide(unittest.TestCase):
@@ -23,6 +23,9 @@ class Decide(unittest.TestCase):
 
     def test_side_button_lights_a_dark_phone(self):
         self.assertEqual(decide("power", screen_on=False), (False, True, 1300))
+
+    def test_the_press_that_woke_it_lights_the_screen(self):
+        self.assertEqual(decide("power", screen_on=False, since_wake=1), (False, True, 1300))
 
     def test_the_press_that_woke_it_does_not_sleep_again(self):
         self.assertEqual(decide("power", since_wake=1), (False, True, 1300))
@@ -33,8 +36,11 @@ class Decide(unittest.TestCase):
     def test_idle_time_passed_sleeps(self):
         self.assertEqual(decide("timeout"), (True, False, NEVER))
 
-    def test_wake_lights_the_screen_for_the_grace_time(self):
-        self.assertEqual(decide("woke", screen_on=False, since_wake=0), (False, True, 1030))
+    def test_a_wake_stays_dark_and_sleeps_again_soon(self):
+        self.assertEqual(decide("woke", screen_on=False, since_wake=0), (False, False, 1003))
+
+    def test_a_charger_event_after_a_wake_does_not_light_it(self):
+        self.assertEqual(decide("input", screen_on=False, since_wake=1), (False, False, 1100))
 
     def test_refused_sleep_retries_soon_with_the_screen_dark(self):
         self.assertEqual(decide("failed", screen_on=False, since_wake=0), (False, False, 1003))
