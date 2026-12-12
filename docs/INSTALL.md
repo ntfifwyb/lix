@@ -16,12 +16,14 @@ lacks:
 - **Root:** SSH with a key only. The stock image has no way to become root.
 - **Screen:** `lix-ui` runs sway (software rendering, no Xwayland) as the phone's user, through
   `seatd` and `eudev`. It shows one full-screen `foot` terminal and the `wvkbd` touch keyboard
-  (Esc, Ctrl, Tab, arrows on its top row). The terminal runs `usr/libexec/lix/devbox`: SSH to the
-  devbox, attached to its tmux session `main`, reconnecting every 3 s when the link drops.
+  (Esc, Ctrl, Tab, arrows on its top row). The terminal opens a bash shell on the phone; `devbox`
+  (`usr/libexec/lix/devbox`) opens SSH to the devbox, attached to its tmux session `main`,
+  reconnecting every 3 s when the link drops (`q` gives up).
+- **Battery:** `battery` prints the level, charge and status (`37% 1050 mAh charging`).
 - **Tailscale:** `tailscaled` starts at boot, so the phone reaches the devbox by its Tailscale
   address from any network. Nothing on the devbox is opened to the LAN or the internet.
-- **Phone shell and Claude Code:** detach from tmux (Ctrl-b d), then press `p` for a bash shell
-  on the phone; `exit` goes back to the devbox. The image has what Claude Code needs (`bash`,
+- **Phone shell and Claude Code:** the terminal starts on the phone; detaching from tmux
+  (Ctrl-b d) in `devbox` comes back to it. The image has what Claude Code needs (`bash`,
   `curl`, `libgcc`, `libstdc++`, Alpine's `ripgrep`) and puts `~/.local/bin` on the path, but
   not Claude Code itself: it is Anthropic's binary, installed per user (step 6).
 

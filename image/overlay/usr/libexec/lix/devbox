@@ -1,14 +1,14 @@
 #!/bin/sh
-# Stay attached to the devbox's tmux session "main"; reconnect whenever the link drops.
-# Detach from tmux (Ctrl-b d) and press p for a shell on the phone; exit it to come back.
+# `devbox`: attach to the devbox's tmux session "main"; reconnect whenever the link drops.
+# Detaching from tmux (Ctrl-b d) comes back to the phone's shell.
 while :; do
   ssh -t -o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
-    devbox 'tmux new-session -A -s main'
-  printf '\nNot connected to the devbox. p: shell on the phone; any other key or 3 s: retry. '
+    devbox 'tmux new-session -A -s main' && exit 0
+  printf '\nNot connected to the devbox. q: back to the phone; any other key or 3 s: retry. '
   key=
   read -r -t 3 -n 1 key || true
-  if [ "$key" = p ]; then
+  if [ "$key" = q ]; then
     printf '\n'
-    bash -l
+    exit 0
   fi
 done
