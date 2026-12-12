@@ -244,3 +244,17 @@ Orchard's m1n1 gives Linux a framebuffer without the notch's 90 rows (`get_notch
   checked it by eye, and that a tap just under the bar lands under the finger.
 - **Boot:** `orchard recovery auto-boot off` so a failed start stops in recovery, not iOS.
 
+
+## The keyboard (2026-12-12)
+
+Tried on the installed phone (looks swapped with `swaymsg exec`, then `/etc/lix/sway.conf`
+copied over root SSH and `rc-service lix-ui restart`), checked with `grim` screenshots and by
+the user on the phone.
+
+- **Works:** `wvkbd-mobintl` starts on its `simple` layer: four rows like iOS, rounded keys
+  (`-R 10`) in near-black `#161618`, labels `#b8b8bd` (special keys darker, `#6e6e73`), DejaVu
+  Sans 10, 240 points high. Ctrl is on the bottom row; the keyboard key steps to `full` (Esc,
+  Tab, arrows, digits) and then `special` (symbols).
+- **Fixed:** sway splits a command at commas, so `-l simple,full,special` unquoted started
+  wvkbd with `-l simple` only; the list is quoted in `sway.conf`.
+- **Fixed:** at the default font size, `Esc`, `Ctrl`, `Tab` and `Enter` overflowed their keys.
