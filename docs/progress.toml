@@ -124,7 +124,7 @@ note = "No GPU driver in user space. 1125x2346 at scale 3 (375x782 points), gaps
 [[stack]]
 layer = "Network"
 what = "brcmfmac, `wpa_supplicant`, `udhcpc`, `tailscaled`"
-note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3 s."
+note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3 s. The phone is `iphonex` on the tailnet; dropbear and `mosh-server` let other devices in."
 
 [[stack]]
 layer = "Power"
@@ -167,6 +167,12 @@ title = "s2idle on the A11 draws as much as idling awake"
 body = "Asleep the phone draws 263–311 mA, the same as awake with the screen dark (270–310 mA over 40 s averages), so a full battery (2883 mAh) lasts ~10 h either way. Switching Wi-Fi off or unloading the sensor drivers changes nothing measurable. The CPUs reach only `WFI-S2IDLE` (no power-gated state); the screen runs on `simple-framebuffer`, the pipe iBoot set up, so the display domains (`disp0_fe`, `disp0_be`, `mipi_dsi`) stay on; and on the T8015 Orchard's kernel keeps the PCIe ports (Wi-Fi, NVMe) up over sleep. Lower needs kernel work."
 links = ["docs/INSTALL.md#sleep-2026-12-11"]
 pr = 10
+
+[[finding]]
+title = "Dropbear drops a PTY session's output once stdin closes"
+body = "Orchard's SSH server (Dropbear v2026.94) sends nothing back from a session that has a PTY once the client closes stdin: `ssh -n -tt phone 'echo HI'` prints nothing, without `-n` it prints `HI`. The `mosh` client starts `mosh-server` exactly that way, so it fails with `Did not find mosh server startup message`. OpenSSH's `sshd` on the same phone returns the output and mosh connects. The hostname was also never set: `/etc/hostname` said `lix` but `hostname` printed `(none)`, since the `hostname` service wasn't in any runlevel; the image now adds it to `boot`."
+links = ["docs/INSTALL.md#install"]
+pr = 16
 
 # Tests, oldest first.
 
@@ -407,3 +413,19 @@ what = "Terminal-first: the screen opens a shell on the phone; `devbox` and `bat
 result = "pass"
 note = "Shell on boot; `devbox` attached tmux main and Ctrl-b d returned to the phone's shell; `battery` printed the level and status."
 pr = 15
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "The phone answers to `iphonex` on the tailnet and in its shell."
+result = "pass"
+note = "`tailscale set --hostname=iphonex`; `ssh` to `iphonex` over Tailscale prints `iphonex` (it was `(none)` until the `hostname` service ran)."
+pr = 16
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "mosh from the ThinkCentre to the phone over Tailscale."
+result = "partial"
+note = "mosh 1.4.0 fails against Dropbear (`Did not find mosh server startup message`); against OpenSSH `sshd` on port 2222 it connects and runs a command on `iphonex`."
+pr = 16

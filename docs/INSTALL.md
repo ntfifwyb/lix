@@ -64,9 +64,12 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
    It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
    phone's user.
 
-5. Sign the phone in to Tailscale once, over root SSH: `tailscale up --hostname=lix`, then open
-   the URL it prints. In the Tailscale admin page, disable key expiry for `lix`, or it must sign
-   in again after 180 days. A reinstall erases this sign-in.
+5. Sign the phone in to Tailscale once, over root SSH: `tailscale up --hostname=iphonex`, then
+   open the URL it prints. In the Tailscale admin page, disable key expiry for `iphonex`, or it
+   must sign in again after 180 days. A reinstall erases this sign-in. To reach the phone from
+   another device (Termius), add that device's public key to the phone user's
+   `~/.ssh/authorized_keys`; then `ssh USER@iphonex` and `mosh USER@iphonex` work over
+   Tailscale from anywhere.
 6. Optional, Claude Code on the phone: in the phone shell (Ctrl-b d, then `p`),
    `curl -fsSL https://claude.ai/install.sh | bash`, then `claude` and sign in. Typing the
    sign-in code by touch is error-prone: instead, over root SSH, run
