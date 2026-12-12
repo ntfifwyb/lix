@@ -14,7 +14,10 @@ lacks:
 - **Touch:** our patched driver replaces the stock one (`modprobe.d/lix-touch.conf`). It loads
   only on the exact kernel it was built for, checked by the kernel image's hash, because this
   kernel doesn't check modules itself. On any other kernel the stock driver loads: no touch.
-- **Root:** SSH with a key only. The stock image has no way to become root.
+- **SSH:** OpenSSH's `sshd` instead of Orchard's Dropbear, keys only, root included. The stock
+  image has no other way to become root. `mosh-server` is installed, so `mosh USER@iphonex`
+  works over Tailscale.
+- **Name:** `iphonex`, set at boot and sent with each DHCP request.
 - **Screen:** `lix-ui` runs sway (software rendering, no Xwayland) as the phone's user, through
   `seatd` and `eudev`. It shows one full-screen `foot` terminal and the `wvkbd` touch keyboard
   (Esc, Ctrl, Tab, arrows on its top row). The terminal opens a bash shell on the phone; `devbox`
@@ -64,9 +67,12 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
    It guides two DFU rounds: one to shrink iOS, one to install. It asks for a password for the
    phone's user.
 
-5. Sign the phone in to Tailscale once, over root SSH: `tailscale up --hostname=lix`, then open
-   the URL it prints. In the Tailscale admin page, disable key expiry for `lix`, or it must sign
-   in again after 180 days. A reinstall erases this sign-in.
+5. Sign the phone in to Tailscale once, over root SSH: `tailscale up --hostname=iphonex`, then
+   open the URL it prints. In the Tailscale admin page, disable key expiry for `iphonex`, or it
+   must sign in again after 180 days. A reinstall erases this sign-in. To reach the phone from
+   another device (Termius), add that device's public key to the phone user's
+   `~/.ssh/authorized_keys`; then `ssh USER@iphonex` and `mosh USER@iphonex` work over
+   Tailscale from anywhere.
 6. Optional, Claude Code on the phone: in the phone shell (Ctrl-b d, then `p`),
    `curl -fsSL https://claude.ai/install.sh | bash`, then `claude` and sign in. Typing the
    sign-in code by touch is error-prone: instead, over root SSH, run
@@ -137,6 +143,25 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 - **Confirmed by the user:** touch typing works, Ctrl, Esc, Tab and arrows included, and the
   top of the terminal clears the notch.
 - **Not checked yet:** reaching the devbox from a network other than home Wi-Fi.
+
+## SSH and mosh from other devices (2026-12-12)
+
+Tried on the installed phone by hand, then built into the image (`image/build` passes).
+
+- **Works:** the phone answers as `iphonex` on the tailnet; `ssh` and `mosh` 1.4.0 from the
+  ThinkCentre reach it by that name over Tailscale; `ssh iphone` and root SSH over the cable
+  still work.
+- **Found:** `hostname` printed `(none)`: the `hostname` service wasn't in any runlevel. And
+  Dropbear (v2026.94) sends no output from a session with a terminal once the client closes
+  stdin (`ssh -n -tt`), which is how the mosh client starts `mosh-server`: mosh failed with
+  `Did not find mosh server startup message`. OpenSSH doesn't.
+- **Changed on the installed phone by hand:** `/etc/hostname`, `hostname` in the boot runlevel,
+  `lix-dhcp`, `tailscale set --hostname=iphonex`; `apk add mosh openssh-server` (an `apk add`
+  cut off by sleep needed `apk fix`); `sshd` replaced `orchard-ssh` in the default runlevel,
+  with `sshd_config.d/lix.conf`, root's shadow entry `*` instead of `!` (sshd refuses locked
+  accounts even with a key), and Dropbear's Ed25519 host key converted to OpenSSH's format, so
+  the host key the installer pinned still matches. Termius's public key added to the user's
+  `authorized_keys`.
 
 ## Claude Code on the phone (2026-12-11)
 
