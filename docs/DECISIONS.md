@@ -98,3 +98,10 @@ new ones at the bottom.
   made the phone light up by itself while charging: the SMC wakes it as the charge changes.
 - **Orchard's button demo?** Taken out of the boot: it crashes on this phone, and lix-sleep
   owns the side button and the backlight.
+
+## 2026-12-12 (look of the screen)
+
+- **Colour scheme?** Pure black (chosen by the user over Tokyo Night): black pixels are off
+  on the OLED screen, so the notch and corners vanish and dark areas draw no power.
+- **Status line?** Yes, beside the notch, and only the battery level as a number (`67%`), by
+  the user. (decided by Claude, pending review) In the right ear, updated every 30 s.
