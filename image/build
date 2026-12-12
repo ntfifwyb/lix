@@ -6,6 +6,7 @@
 #   private/root/.ssh/authorized_keys, private/etc/wpa_supplicant/networks.conf (image/set-wifi)
 #   touch/apple_hidspi_ts.ko and touch/kernel.sha256, the kernel image it was built for
 #   devbox/config, devbox/known_hosts and keys/phone-devbox, the devbox to open (image/set-devbox)
+#   wvkbd/wvkbd-lix, the touch keyboard with our layout (scripts/build-wvkbd)
 # The result holds the Wi-Fi password: never publish it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,7 +27,7 @@ packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu adwaita-font
 [ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
 for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \
          touch/apple_hidspi_ts.ko touch/kernel.sha256 \
-         devbox/config devbox/known_hosts keys/phone-devbox; do
+         devbox/config devbox/known_hosts keys/phone-devbox wvkbd/wvkbd-lix; do
   [ -s "$data/$f" ] || { echo "missing $data/$f" >&2; exit 1; }
 done
 
@@ -88,6 +89,7 @@ echo "== add lix's files"
 cp -R "$here/overlay/." "$tree/"
 cp -R "$data/private/." "$tree/"
 install -Dm 644 -t "$tree/usr/lib/lix" "$data/touch/apple_hidspi_ts.ko" "$data/touch/kernel.sha256"
+install -Dm 755 -o 0 -g 0 "$data/wvkbd/wvkbd-lix" "$tree/usr/bin/wvkbd-lix" # wvkbd brings its libraries
 chown -hR 0:0 "$tree/root" "$tree/etc/wpa_supplicant" "$tree/usr/lib/lix" "$tree/usr/libexec/lix"
 chmod 755 "$tree"/etc/init.d/lix-* "$tree"/usr/libexec/lix/*
 chmod 700 "$tree/root" "$tree/root/.ssh"

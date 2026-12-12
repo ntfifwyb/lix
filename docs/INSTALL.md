@@ -247,14 +247,22 @@ Orchard's m1n1 gives Linux a framebuffer without the notch's 90 rows (`get_notch
 
 ## The keyboard (2026-12-12)
 
-Tried on the installed phone (looks swapped with `swaymsg exec`, then `/etc/lix/sway.conf`
-copied over root SSH and `rc-service lix-ui restart`), checked with `grim` screenshots and by
-the user on the phone.
+Tried on the installed phone (looks swapped with `swaymsg exec`, then `/etc/lix/sway.conf` and
+the binary copied over root SSH and `rc-service lix-ui restart`), checked with `grim`
+screenshots and by the user on the phone.
 
-- **Works:** `wvkbd-mobintl` starts on its `simple` layer: four rows like iOS, rounded keys
-  (`-R 10`) in near-black `#161618`, labels `#b8b8bd` (special keys darker, `#6e6e73`), DejaVu
-  Sans 10, 240 points high. Ctrl is on the bottom row; the keyboard key steps to `full` (Esc,
-  Tab, arrows, digits) and then `special` (symbols).
-- **Fixed:** sway splits a command at commas, so `-l simple,full,special` unquoted started
-  wvkbd with `-l simple` only; the list is quoted in `sway.conf`.
-- **Fixed:** at the default font size, `Esc`, `Ctrl`, `Tab` and `Enter` overflowed their keys.
+- **Works:** our own `wvkbd` build, `/usr/bin/wvkbd-lix`, with two tabs that are both a grid
+  of ten columns and five rows. The first has digits, letters, `-` and `/`, and on the bottom
+  row `#+=`, Ctrl, `,`, space (Shift+space types Tab), `.` and Enter. `#+=` opens the second:
+  Esc, Tab, arrows, Home, End, PgUp and PgDn (`⇱ ⇲ ⇞ ⇟`), every other symbol, and Alt.
+  Rounded keys (`-R 10`) in near-black `#161618`, labels `#b8b8bd` (special keys darker,
+  `#6e6e73`), DejaVu Sans 10, 250 points high.
+- **How it's built:** wvkbd's tabs are compiled in, so `scripts/build-wvkbd` applies
+  `patches/wvkbd-lix-layout.patch` to wvkbd 0.19.4 and cross-compiles it with clang against
+  Alpine 3.24's aarch64 packages (no root, containers or phone), into
+  `~/.local/share/lix/wvkbd/wvkbd-lix`; `image/build` installs it. Alpine's `wvkbd` package
+  stays in the image for its libraries.
+- **Fixed:** wvkbd looks layer names up only below its last layout (`Index`), so new layouts
+  go before it; after it, `-l` says `No such layer`.
+- **Fixed:** sway splits a command at commas, so an unquoted `-l a,b` reaches wvkbd as `-l a`.
+- **Fixed:** at wvkbd's default font size, `Esc`, `Ctrl`, `Tab` and `Enter` overflowed their keys.

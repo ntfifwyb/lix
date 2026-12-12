@@ -47,7 +47,7 @@ note = "Needs our driver patch (patches/touch-idle-packet.patch). Several finger
 [[part]]
 name = "Touch keyboard"
 state = "works"
-note = "wvkbd, laid out like iOS in four rows of dim rounded keys; Ctrl on the bottom row, Esc, Tab, arrows and digits one tap away."
+note = "Our wvkbd build with two tabs in a ten-column grid: digits, letters, Ctrl and common punctuation; then Esc, Tab, arrows and the other symbols. Dim rounded keys."
 
 [[part]]
 name = "Wi-Fi"
@@ -118,8 +118,8 @@ note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, Open
 
 [[stack]]
 layer = "Display"
-what = "sway with pixman (software) rendering, `foot`, `wvkbd-mobintl`"
-note = "No GPU driver in user space. 1125x2436 at scale 3 (375x812 points); a 30-point `swaybar` clears the notch and shows the battery level in Adwaita Mono. cage was ruled out: no layer-shell for the keyboard."
+what = "sway with pixman (software) rendering, `foot`, `wvkbd` 0.19.4 with our layout (`wvkbd-lix`)"
+note = "No GPU driver in user space. 1125x2436 at scale 3 (375x812 points); a 30-point `swaybar` clears the notch and shows the battery level in Adwaita Mono. cage was ruled out: no layer-shell for the keyboard. The keyboard is cross-compiled for Alpine aarch64 with clang (`scripts/build-wvkbd`)."
 
 [[stack]]
 layer = "Network"
@@ -504,9 +504,23 @@ result = "pass"
 note = "`wvkbd-mobintl` 0.19.4 with `-l simple,full,special`, `-R 10`, DejaVu Sans 10, 240 points high. Three looks compared on `grim` screenshots and on the phone; the user picked this one. Started from `/etc/lix/sway.conf` by `lix-ui`."
 pr = 19
 
+[[test]]
+date = "2026-12-12"
+area = "Touch keyboard"
+what = "Our two-tab wvkbd build, both tabs a ten-column grid."
+result = "pass"
+note = "`wvkbd-lix` (wvkbd 0.19.4, `patches/wvkbd-lix-layout.patch`, clang 23 for aarch64 musl) started by `lix-ui`, 250 points high. Both tabs checked on `grim` screenshots; the user typed on it and asked for it."
+pr = 20
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status."
 links = ["patches/m1n1-show-notch.patch", "scripts/build-m1n1", "docs/INSTALL.md#the-screen-beside-the-notch-2026-12-12"]
 pr = 18
 
+
+[[finding]]
+title = "Touch keyboard: wvkbd only finds layers listed before Index"
+body = "wvkbd 0.19.4 searches `-l` names over `layouts[0 .. NumLayouts-2]`, assuming `Index` is the last layout. A layout added after `Index` exists but `-l` reports `No such layer`; our layouts go before it. sway also splits `exec` at commas, so a layer list needs quotes there."
+links = ["patches/wvkbd-lix-layout.patch", "scripts/build-wvkbd", "docs/INSTALL.md#the-keyboard-2026-12-12"]
+pr = 20
