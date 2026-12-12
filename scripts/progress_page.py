@@ -324,7 +324,8 @@ def main():
         sys.exit("docs/progress.toml:\n  " + "\n  ".join(errors))
     if sys.argv[1:] == ["--check"]:
         return
-    if len(sys.argv) != 2:
+    # An option such as --help is not a folder: one made a tracked --help/index.html.
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
