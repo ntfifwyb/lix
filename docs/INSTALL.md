@@ -1,7 +1,8 @@
 # Installing lix on the phone
 
-Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): installed; boot, touch,
-Wi-Fi, Tailscale and the devbox terminal work.**
+Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-12): installed; boot, touch,
+Wi-Fi, Tailscale and the devbox terminal work. Sleep works but saves no power: keep the phone on
+the charger overnight.**
 
 ## What is in the image
 
@@ -143,3 +144,38 @@ Tried on the installed phone by hand, then built into the image (`image/build` p
 - **Changed on the installed phone by hand:** installed `bash curl libgcc libstdc++ ripgrep`,
   added `/etc/profile.d/lix-claude.sh`, replaced `usr/libexec/lix/devbox`, ran the installer as
   the user.
+
+## Sleep (2026-12-11)
+
+Tried on the installed phone, then built into the image (`image/build` passes).
+
+- **Works:** the kernel's sleep checks (`pm_test` freezer, devices, platform) and a real
+  s2idle sleep of 104 s: same boot, the CPUs in their sleep state, woken by the side button;
+  Wi-Fi and Tailscale were back without help. With `lix-sleep` running, the user saw the
+  screen go dark after the idle time, come back on the side button, go dark at once on a
+  second press, and come back again with typing working.
+- **Found:** a sleep asked for within ~2 s of a wake is refused (`Some devices failed to
+  suspend`) while the touch driver reloads its firmware; `lix-sleep` tries again 3 s later.
+  The touch driver can't arm wake-on-touch (`wake-on-touch mode report failed (-71)`), so
+  only the side button (and plugging or unplugging a charger) wakes the phone.
+- **Log:** each sleep and wake goes to `/var/log/lix-sleep.log` with the battery level.
+- **Changed on the installed phone by hand:** added `lix-sleep` (service, program, conf.d) to
+  the default runlevel and took `orchard-buttons` out of it.
+- **Failed (2026-12-12): a night off the charger.** It went to sleep at 22:35 at 100%
+  (2883 mAh full) and logged no wake after that. By 12:00 the battery was flat, so it drew at
+  least ~210 mA on average, about what it draws awake. Starting it again needed DFU and
+  `orchard launch`. The log now records the charge in mAh at each sleep and wake, so a short
+  sleep off the charger can measure the drain.
+- **Measured (2026-12-12):** 263 mA asleep (56 min off the charger, 924 → 677 mAh), against
+  320–420 mA awake with the screen dark, so a full battery (2883 mAh) lasts about 11 h asleep.
+  The CPUs only reach `WFI-S2IDLE`, and Orchard's kernel keeps the A11's PCIe ports (Wi-Fi,
+  storage) and display domains powered over sleep. Wakes from the SMC (`macsmc-input`) come
+  every few minutes on the charger; they now stay dark and sleep again.
+- **Wi-Fi off while asleep, Bluetooth never on:** `lix-sleep` blocks Wi-Fi (rfkill) before each
+  sleep and unblocks it after; it reassociates in ~3 s. Bluetooth isn't used, so its drivers
+  are blacklisted (`/etc/modprobe.d/lix-no-bluetooth.conf`).
+- **Measured again (2026-12-12):** with Wi-Fi off for the sleep, 311 mA over 27 min. Awake with
+  the screen dark it draws 270–310 mA, and neither Wi-Fi off nor the sensor drivers unloaded
+  move that beyond the noise. Asleep costs as much as idling awake: the display pipe stays on
+  (`simple-framebuffer`) and the CPUs reach only `WFI-S2IDLE`. The phone needs the charger
+  overnight until the kernel powers these down.
