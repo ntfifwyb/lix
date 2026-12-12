@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds wvkbd 0.19.4 for the phone with patches/wvkbd-lix-layout.patch: two tabs, like a
-# phone's keyboard (digits, letters and common punctuation; then terminal keys and symbols).
+# phone's keyboard (digits, letters and common punctuation; then terminal keys and symbols);
+# and patches/wvkbd-hold-no-popup.patch: a held key repeats, and no copy pops up above it.
 # Cross-compiles against Alpine 3.24's aarch64 packages: no root, containers or phone.
 # image/build installs the result as /usr/bin/wvkbd-lix.
 # Needs curl, make, clang, lld, pkg-config and wayland-scanner.
@@ -38,6 +39,7 @@ mkdir "$work/src"
 tar -xzf "$work/dl/v0.19.4.tar.gz" -C "$work/src" --strip-components 1
 cd "$work/src"
 patch -s -p1 < "$repo/patches/wvkbd-lix-layout.patch"
+patch -s -p1 < "$repo/patches/wvkbd-hold-no-popup.patch" # held keys repeat; no key popup
 target=aarch64-alpine-linux-musl
 export PKG_CONFIG_SYSROOT_DIR=$work/sysroot PKG_CONFIG_LIBDIR=$work/sysroot/usr/lib/pkgconfig
 make -s wvkbd-mobintl CC="clang --target=$target --sysroot=$work/sysroot -fuse-ld=lld -O2 -Wno-unused-command-line-argument"
