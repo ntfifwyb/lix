@@ -21,8 +21,8 @@ note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40
 
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
-state = "in progress"
-note = "Sleep and wake work on the charger; the night off it is next."
+state = "blocked"
+note = "Failed 2026-12-12: asleep draws ~280 mA, as much as idling awake, so a full battery lasts ~10 h. Needs Orchard's kernel to power down the display pipe and the CPUs in sleep."
 
 [[goal]]
 what = "The same SSH connection works from a Wi-Fi network other than the home one."
@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle on the side button or after 5 minutes idle; works on the charger, a night off it not tested."
+note = "s2idle on the side button or after 5 minutes idle; wakes cleanly, but saves no power (~280 mA asleep), so the phone needs the charger overnight."
 
 [[part]]
 name = "Battery and charging"

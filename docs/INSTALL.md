@@ -1,7 +1,8 @@
 # Installing lix on the phone
 
-Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-11): installed; boot, touch,
-Wi-Fi, Tailscale and the devbox terminal work.**
+Puts our Alpine system beside iOS on the iPhone X. **Status (2026-12-12): installed; boot, touch,
+Wi-Fi, Tailscale and the devbox terminal work. Sleep works but saves no power: keep the phone on
+the charger overnight.**
 
 ## What is in the image
 
