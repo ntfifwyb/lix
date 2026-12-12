@@ -4,7 +4,7 @@
 The side button sleeps and wakes. After LIX_IDLE seconds without touch or a button it sleeps
 by itself. Every wake lights the screen; a wake nobody follows up (a charger plugged or
 unplugged) sleeps again after LIX_GRACE seconds. Each sleep and wake is logged with the
-battery level, to measure drain.
+battery level and charge, to measure drain.
 """
 import glob
 import os
@@ -58,12 +58,14 @@ def screen(on):
 
 
 def battery():
+    """Level, charge in mAh (finer than %, to measure drain over a short sleep) and status."""
+    def read(name):
+        with open(f"{BATTERY}/{name}") as f:
+            return f.read().strip()
     try:
-        with open(BATTERY + "/capacity") as f:
-            level = f.read().strip()
-        with open(BATTERY + "/status") as f:
-            return f"battery {level}% {f.read().strip().lower()}"
-    except OSError:
+        mah = int(read("charge_now")) // 1000
+        return f"battery {read('capacity')}% {mah} mAh {read('status').lower()}"
+    except (OSError, ValueError):
         return "battery unknown"
 
 

@@ -353,3 +353,11 @@ what = "Sleeping again right after a wake."
 result = "fail"
 note = "Refused for ~2 s while the touch driver reloads its firmware; lix-sleep now retries after 3 s."
 pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "A night asleep off the charger."
+result = "fail"
+note = "Slept at 22:35 at 100% (2883 mAh full) and never logged a wake; flat by 12:00, so it drew at least ~210 mA on average, about as much as awake. Needed a tethered cold start."
+pr = 10

@@ -160,5 +160,8 @@ Tried on the installed phone, then built into the image (`image/build` passes).
 - **Log:** each sleep and wake goes to `/var/log/lix-sleep.log` with the battery level.
 - **Changed on the installed phone by hand:** added `lix-sleep` (service, program, conf.d) to
   the default runlevel and took `orchard-buttons` out of it.
-- **Not checked yet:** a night off the charger (8 hours: battery drop, Wi-Fi, Tailscale and
-  tmux `main` after the wake).
+- **Failed (2026-12-12): a night off the charger.** It went to sleep at 22:35 at 100%
+  (2883 mAh full) and logged no wake after that. By 12:00 the battery was flat, so it drew at
+  least ~210 mA on average, about what it draws awake. Starting it again needed DFU and
+  `orchard launch`. The log now records the charge in mAh at each sleep and wake, so a short
+  sleep off the charger can measure the drain.
