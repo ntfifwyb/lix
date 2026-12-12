@@ -37,7 +37,7 @@ note = "Installed beside iOS with Orchard. Tethered: each boot starts from the c
 [[part]]
 name = "Screen"
 state = "works"
-note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear, no scrollbar."
+note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear, no scrollbar; the text inset 2 points, in line with the keys."
 
 [[part]]
 name = "Touch"
@@ -527,6 +527,14 @@ what = "The phone's user is root through `sudo` without a password, and the prom
 result = "pass"
 note = "`sudo` 1.9.17_p2 with `/etc/sudoers.d/lix` (`%wheel NOPASSWD: ALL`, `visudo -c` OK), the user added to `wheel`; `sudo -n id -un` prints `root`. `/etc/profile.d/lix-prompt.sh` sets `\\u@\\h:\\w\\$ `; a `grim` screenshot after `rc-service lix-ui restart` shows `USER@iphonex:~$`. Applied by hand over root SSH; the image gets the same from `image/build`."
 pr = 21
+
+[[test]]
+date = "2026-12-12"
+area = "Screen"
+what = "The terminal's text lines up with the keyboard's outer key edges."
+result = "pass"
+note = "`pad=2x2` in `/etc/lix/foot.ini` (foot scales it by 3: 6 px), accepted by `foot --check-config`; on a `grim` screenshot the prompt starts at x 7 px and the outer keys at x 6 px."
+pr = 22
 
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
