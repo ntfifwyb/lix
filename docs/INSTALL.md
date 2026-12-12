@@ -165,3 +165,8 @@ Tried on the installed phone, then built into the image (`image/build` passes).
   least ~210 mA on average, about what it draws awake. Starting it again needed DFU and
   `orchard launch`. The log now records the charge in mAh at each sleep and wake, so a short
   sleep off the charger can measure the drain.
+- **Measured (2026-12-12):** 263 mA asleep (56 min off the charger, 924 → 677 mAh), against
+  320–420 mA awake with the screen dark, so a full battery (2883 mAh) lasts about 11 h asleep.
+  The CPUs only reach `WFI-S2IDLE`, and Orchard's kernel keeps the A11's PCIe ports (Wi-Fi,
+  storage) and display domains powered over sleep. Wakes from the SMC (`macsmc-input`) come
+  every few minutes on the charger; they now stay dark and sleep again.

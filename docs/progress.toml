@@ -162,6 +162,12 @@ body = "Anthropic's linux-arm64-musl build (2.1.346) runs on the 16K-page kernel
 links = ["docs/INSTALL.md#claude-code-on-the-phone-2026-12-11"]
 pr = 9
 
+[[finding]]
+title = "s2idle on the A11 saves only a third of the power"
+body = "Asleep the phone draws 263 mA against 320–420 mA awake with the screen dark. The CPUs reach only `WFI-S2IDLE` (no power-gated state), and on the T8015 Orchard's kernel keeps the PCIe ports (Wi-Fi, NVMe) and the display domains up over sleep; sleep current was never measured upstream."
+links = ["docs/INSTALL.md#sleep-2026-12-11"]
+pr = 10
+
 # Tests, oldest first.
 
 [[test]]
@@ -368,4 +374,20 @@ area = "Sleep and wake"
 what = "Asleep on the charger: the screen stays dark until the side button."
 result = "fail"
 note = "Woke by itself 4 times in 25 min while charging (`macsmc-input` wakeups, logged as `Resource busy`) and lit the screen each time; a wake now stays dark unless the side button follows."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Drain asleep off the charger, measured in mAh."
+result = "fail"
+note = "56 min asleep (3378 s), 924 → 677 mAh: 263 mA. Awake with the screen dark it draws 320–420 mA (`current_now` under `force-discharge`), so s2idle saves about a third: a full battery lasts ~11 h asleep."
+pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Charger wakes stay dark and sleep again."
+result = "pass"
+note = "Two SMC wakes on the charger went back to sleep 3–12 s later; plugging in woke it the same way."
 pr = 10
