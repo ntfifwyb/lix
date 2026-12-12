@@ -1,0 +1,2 @@
+# The phone has one user, its owner: root without a password (wheel, set by image/build).
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL

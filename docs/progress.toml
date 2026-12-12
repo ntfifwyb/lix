@@ -37,7 +37,7 @@ note = "Installed beside iOS with Orchard. Tethered: each boot starts from the c
 [[part]]
 name = "Screen"
 state = "works"
-note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear."
+note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear, no scrollbar."
 
 [[part]]
 name = "Touch"
@@ -57,7 +57,7 @@ note = "Joins the saved network at boot and after sleep. Other networks untested
 [[part]]
 name = "Devbox terminal"
 state = "works"
-note = "The screen opens a local shell; `devbox` runs SSH over Tailscale into tmux main, and Ctrl-b d returns to the phone. `battery` prints level and status."
+note = "The screen opens a local shell (`USER@iphonex:~$`, `sudo` without a password); `devbox` runs SSH over Tailscale into tmux main, and Ctrl-b d returns to the phone. `battery` prints level and status."
 
 [[part]]
 name = "Claude Code on the phone"
@@ -114,7 +114,7 @@ note = "Pinned to the kernel image's SHA-256, since this kernel doesn't check mo
 [[stack]]
 layer = "Root"
 what = "Orchard Minimal Linux v0.3.4 (Alpine 3.24, OpenRC), rebuilt by `image/build`"
-note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, OpenSSH (keys only) and mosh, the interface and Tailscale."
+note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, OpenSSH (keys only) and mosh, `sudo` without a password for the user, the interface and Tailscale."
 
 [[stack]]
 layer = "Display"
@@ -512,6 +512,22 @@ result = "pass"
 note = "`wvkbd-lix` (wvkbd 0.19.4, `patches/wvkbd-lix-layout.patch`, clang 23 for aarch64 musl) started by `lix-ui`, 250 points high. Both tabs checked on `grim` screenshots; the user typed on it and asked for it."
 pr = 20
 
+[[test]]
+date = "2026-12-12"
+area = "Screen"
+what = "No blue scrollback marker when swiping up in the phone's terminal."
+result = "pass"
+note = "`[scrollback] indicator-position=none` in `/etc/lix/foot.ini`, accepted by `foot --check-config` (foot 1.27.0) and copied over root SSH, then `rc-service lix-ui restart`. The user swiped up and confirmed the marker is gone."
+pr = 21
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "The phone's user is root through `sudo` without a password, and the prompt names the user."
+result = "pass"
+note = "`sudo` 1.9.17_p2 with `/etc/sudoers.d/lix` (`%wheel NOPASSWD: ALL`, `visudo -c` OK), the user added to `wheel`; `sudo -n id -un` prints `root`. `/etc/profile.d/lix-prompt.sh` sets `\\u@\\h:\\w\\$ `; a `grim` screenshot after `rc-service lix-ui restart` shows `USER@iphonex:~$`. Applied by hand over root SSH; the image gets the same from `image/build`."
+pr = 21
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status."
@@ -524,3 +540,10 @@ title = "Touch keyboard: wvkbd only finds layers listed before Index"
 body = "wvkbd 0.19.4 searches `-l` names over `layouts[0 .. NumLayouts-2]`, assuming `Index` is the last layout. A layout added after `Index` exists but `-l` reports `No such layer`; our layouts go before it. sway also splits `exec` at commas, so a layer list needs quotes there."
 links = ["patches/wvkbd-lix-layout.patch", "scripts/build-wvkbd", "docs/INSTALL.md#the-keyboard-2026-12-12"]
 pr = 20
+
+
+[[finding]]
+title = "Screen: foot keeps scrollback even with `lines=0`"
+body = "foot rounds its scrollback up to whole screens, so `[scrollback] lines=0` still lets a swipe scroll back a little, and foot then draws its position marker (default colours: `regular0` on `bright4`, a blue box at the right edge). `indicator-position=none` hides it."
+links = ["image/overlay/etc/lix/foot.ini"]
+pr = 21

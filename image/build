@@ -22,7 +22,8 @@ work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
 base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
 packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu adwaita-fonts-mono tailscale tailscale-openrc
           bash curl libgcc libstdc++ ripgrep # to install and run Claude Code
-          mosh openssh-server) # to reach the phone from Termius
+          mosh openssh-server # to reach the phone from Termius
+          sudo) # the user is root without a password (etc/sudoers.d/lix)
 
 [ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
 for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \
@@ -68,6 +69,11 @@ for f in passwd shadow group gshadow subuid subgid; do # in their backups (passw
 done
 mv "$tree/home/tablet" "$tree/home/$LIX_USER"
 if grep -rIlw tablet "$tree/etc" "$tree/home"; then echo "these still name the user tablet" >&2; exit 1; fi
+# wheel: sudo without a password (etc/sudoers.d/lix).
+for f in "$tree/etc/group" "$tree/etc/group-"; do
+  [ ! -f "$f" ] || sed -i -E "/^wheel:/{s/:\$/:$LIX_USER/;t;s/\$/,$LIX_USER/}" "$f"
+done
+grep -Eq "^wheel:.*[:,]$LIX_USER\$" "$tree/etc/group" || { echo "$LIX_USER is not in wheel" >&2; exit 1; }
 free_id() { # free_id FILE: the first id from 101 that FILE doesn't use
   local id=101; while cut -d: -f3 "$1" | grep -qx $id; do id=$((id + 1)); done; echo $id
 }
@@ -94,6 +100,7 @@ chown -hR 0:0 "$tree/root" "$tree/etc/wpa_supplicant" "$tree/usr/lib/lix" "$tree
 chmod 755 "$tree"/etc/init.d/lix-* "$tree"/usr/libexec/lix/*
 chmod 700 "$tree/root" "$tree/root/.ssh"
 chmod 600 "$tree/root/.ssh/authorized_keys" "$tree"/etc/wpa_supplicant/*.conf
+chown 0:0 "$tree/etc/sudoers.d/lix" && chmod 440 "$tree/etc/sudoers.d/lix"
 echo iphonex > "$tree/etc/hostname"
 echo "LIX_USER=$LIX_USER" > "$tree/etc/conf.d/lix-ui"
 uid=$(awk -F: -v u="$LIX_USER" '$1 == u { print $3 ":" $4 }' "$tree/etc/passwd")

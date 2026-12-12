@@ -114,3 +114,11 @@ new ones at the bottom.
   common punctuation with Ctrl; then Esc, Tab, arrows and every other symbol. Both tabs are a
   square grid of ten columns, by the user. This needs our own wvkbd build (a layout patch),
   since its tabs are compiled in.
+
+## 2026-12-12 (account)
+
+- **Is the phone's user root?** Yes, by the user: `sudo` never asks for a password (`wheel`,
+  `/etc/sudoers.d/lix`). The phone has no lock screen, so whoever holds it already has the
+  user's shell; SSH stays keys only.
+- **Prompt?** `user@iphonex:~$`, by the user: Alpine's default shows only the host.
+- **Scrollbar?** None, by the user: foot's scrollback marker is hidden.
