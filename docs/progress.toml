@@ -443,3 +443,11 @@ what = "mosh and SSH to `iphonex` with OpenSSH's `sshd` as the phone's server."
 result = "pass"
 note = "mosh 1.4.0 connects by name over Tailscale and runs a command on `iphonex`; `ssh iphone` over the cable still matches the pinned host key (Dropbear's Ed25519 key, converted)."
 pr = 16
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "Termius on another phone reaches `iphonex` by name, over SSH and over Mosh."
+result = "pass"
+note = "Confirmed by the user: both connect with Termius's own key, over Tailscale."
+pr = 16
