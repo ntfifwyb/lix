@@ -20,7 +20,8 @@ lacks:
 - **Name:** `iphonex`, set at boot and sent with each DHCP request.
 - **Screen:** `lix-ui` runs sway (software rendering, no Xwayland) as the phone's user, through
   `seatd` and `eudev`. It shows one full-screen `foot` terminal and the `wvkbd` touch keyboard
-  (Esc, Ctrl, Tab, arrows on its top row). The terminal opens a bash shell on the phone; `devbox`
+  (Esc, Ctrl, Tab, arrows on its top row), on pure black, with the battery level beside the
+  notch. The terminal opens a bash shell on the phone; `devbox`
   (`usr/libexec/lix/devbox`) opens SSH to the devbox, attached to its tmux session `main`,
   reconnecting every 3 s when the link drops (`q` gives up).
 - **Battery:** `battery` prints the level, charge and status (`37% 1050 mAh charging`).
@@ -206,3 +207,18 @@ Tried on the installed phone, then built into the image (`image/build` passes).
   move that beyond the noise. Asleep costs as much as idling awake: the display pipe stays on
   (`simple-framebuffer`) and the CPUs reach only `WFI-S2IDLE`. The phone needs the charger
   overnight until the kernel powers these down.
+
+## Black theme and battery level (2026-12-12)
+
+Tried on the installed phone by hand (files copied over root SSH, `rc-service lix-ui restart`),
+checked with `grim` screenshots.
+
+- **Works:** the terminal and the keyboard's background are pure black (`foot` `[colors-dark]`,
+  `wvkbd-mobintl --bg 000000`), keys dark grey. A 30-point `swaybar` replaces `gaps top 30`:
+  it keeps the terminal below the notch and shows the battery level (`67%`) in the right ear,
+  updated every 30 s.
+- **Fixed:** `status_edge_padding` only applies to an i3bar-protocol status, so
+  `/usr/libexec/lix/status` speaks it; plain text sat under the round corner. A restart of
+  `lix-ui` left the old terminal loop running, and the screen split into two terminals; the
+  loop now stops with its sway.
+- **Not checked yet:** how it looks to the eye on the phone (screenshots only).

@@ -37,7 +37,7 @@ note = "Installed beside iOS with Orchard. Tethered: each boot starts from the c
 [[part]]
 name = "Screen"
 state = "works"
-note = "sway with software rendering, 1125x2346 at scale 3, clear of the notch."
+note = "sway with software rendering, 1125x2346 at scale 3; pure black, with the battery level beside the notch."
 
 [[part]]
 name = "Touch"
@@ -47,7 +47,7 @@ note = "Needs our driver patch (patches/touch-idle-packet.patch). Several finger
 [[part]]
 name = "Touch keyboard"
 state = "works"
-note = "wvkbd, with Esc, Ctrl, Tab and arrows on its top row."
+note = "wvkbd, with Esc, Ctrl, Tab and arrows on its top row; dark grey keys on black."
 
 [[part]]
 name = "Wi-Fi"
@@ -119,7 +119,7 @@ note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, Open
 [[stack]]
 layer = "Display"
 what = "sway with pixman (software) rendering, `foot`, `wvkbd-mobintl`"
-note = "No GPU driver in user space. 1125x2346 at scale 3 (375x782 points), gaps clear the notch. cage was ruled out: no layer-shell for the keyboard."
+note = "No GPU driver in user space. 1125x2346 at scale 3 (375x782 points); a 30-point `swaybar` clears the notch and shows the battery level. cage was ruled out: no layer-shell for the keyboard."
 
 [[stack]]
 layer = "Network"
@@ -179,6 +179,18 @@ title = "The hostname was never set"
 body = "`/etc/hostname` said `lix`, but `hostname` printed `(none)`: the stock image has OpenRC's `hostname` service in no runlevel. The image now adds it to `boot`."
 links = ["docs/INSTALL.md#ssh-and-mosh-from-other-devices-2026-12-12"]
 pr = 16
+
+[[finding]]
+title = "swaybar's edge padding needs the i3bar protocol"
+body = "With a plain-text `status_command`, sway ignores `status_edge_padding` and draws the text 3 points from the right edge, under the iPhone X's round corner. The status script speaks the i3bar JSON protocol instead, so the 28-point padding applies and `97%` ends 88 px from the edge, clear of the corner and right of the notch."
+links = ["image/overlay/usr/libexec/lix/status", "image/overlay/etc/lix/sway.conf"]
+pr = 17
+
+[[finding]]
+title = "A restarted sway got a second terminal"
+body = "The screen's `while :; do foot ...; done` loop outlived sway when `lix-ui` restarted it; its next `foot` joined the new sway (same `wayland-1` socket) beside the new loop's, splitting the screen in two. The loop now runs only while its own sway's IPC socket (`$SWAYSOCK`, named after sway's PID) exists."
+links = ["image/overlay/etc/lix/sway.conf"]
+pr = 17
 
 # Tests, oldest first.
 
@@ -451,3 +463,11 @@ what = "Termius on another phone reaches `iphonex` by name, over SSH and over Mo
 result = "pass"
 note = "Confirmed by the user: both connect with Termius's own key, over Tailscale."
 pr = 16
+
+[[test]]
+date = "2026-12-12"
+area = "Screen"
+what = "Pure black theme and the battery level beside the notch."
+result = "pass"
+note = "Screenshots (`grim`): black terminal (`foot` `[colors-dark]`), dark grey `wvkbd` keys, `97%` in the right ear, 88 px clear of the edge. Two `lix-ui` restarts in a row leave one terminal."
+pr = 17

@@ -1,0 +1,12 @@
+#!/bin/sh
+# The status line beside the notch, for swaybar: the battery level, e.g. "67%". It speaks
+# the i3bar protocol because sway's status_edge_padding, which keeps the text clear of the
+# screen's round corner, only applies to it.
+b=/sys/class/power_supply/macsmc-battery/capacity
+echo '{"version":1}'
+echo '['
+while :; do
+	if [ -r $b ]; then t="$(cat $b)%"; else t=; fi
+	echo "[{\"full_text\":\"$t\",\"separator\":false}],"
+	sleep 30
+done
