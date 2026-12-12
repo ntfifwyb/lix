@@ -47,7 +47,7 @@ note = "Needs our driver patch (patches/touch-idle-packet.patch). Several finger
 [[part]]
 name = "Touch keyboard"
 state = "works"
-note = "Our wvkbd build with two tabs in a ten-column grid: digits, letters, Ctrl and common punctuation; then Esc, Tab, arrows and the other symbols. Dim rounded keys."
+note = "Our wvkbd build with two tabs in a ten-column grid: digits, letters, Ctrl and common punctuation; then Esc, Tab, arrows and the other symbols. Dim rounded keys; held keys repeat, no popup."
 
 [[part]]
 name = "Wi-Fi"
