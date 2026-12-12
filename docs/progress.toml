@@ -80,11 +80,6 @@ state = "untested"
 note = "The controller starts without errors; nothing paired."
 
 [[part]]
-name = "Mobile data"
-state = "not started"
-note = "Next after the MVP."
-
-[[part]]
 name = "Audio and cameras"
 state = "not started"
 note = "Not needed for the MVP."

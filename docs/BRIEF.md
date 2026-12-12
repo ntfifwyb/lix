@@ -6,8 +6,7 @@
 
 Linux on the user's own iPhone X, so the phone becomes their communication device with their
 devbox (a ThinkCentre running Arch Linux): pick it up, connect remotely over SSH, work.
-Screen, touch and Wi-Fi come first; mobile data is the next priority. "Probably the biggest
-one yet."
+Screen, touch and Wi-Fi come first. "Probably the biggest one yet."
 
 ## Problem
 
@@ -41,13 +40,13 @@ wants it to run Linux rather than iOS.
 
 ### Later
 
-- Mobile data (second high priority, right after the MVP).
 - Audio and cameras ("don't matter", but can be worked on afterwards).
 
 ### Not doing
 
 - The full Omarchy A desktop.
 - Our own kernel port from scratch.
+- Mobile data (dropped by the user on 2026-12-12).
 
 ## Constraints
 
@@ -55,13 +54,13 @@ wants it to run Linux rather than iOS.
 - **Anthropic's rules: allowed** (Usage Policy effective 2026-12-08, checked 2026-12-11). It
   bars exploiting systems without the owner's authorization and exempts research and tool
   development on systems you own; this is the user's own phone. Keep it to that phone.
-- Apple's firmware (Wi-Fi, touch, modem) is copyrighted: extract it locally from Apple's
+- Apple's firmware (Wi-Fi, touch) is copyrighted: extract it locally from Apple's
   IPSW, never commit it. Apple's iOS licence is a separate risk, for the user to decide.
 - The repo must never hold the phone's identifiers (ECID, UDID, serial, IMEI).
 
 ## Decided
 
-- Priority order: screen, touch and Wi-Fi, then mobile data, then everything else.
+- Priority order: screen, touch and Wi-Fi, then everything else.
 - Build on [Orchard](https://github.com/OrchardLinux/orchard) (kernel, drivers, boot, installer).
 - A minimal system with our own interface: Alpine base, full-screen terminal, touch keyboard.
 - Tethered boot is accepted: design for long uptime and good sleep.
@@ -107,9 +106,6 @@ wants it to run Linux rather than iOS.
 - **Tethered.** If the battery dies away from a computer, Linux is gone until it is launched
   again by cable.
 - **Charging under Linux is unproven:** no driver, though the D22 owner says it charges.
-- **Mobile data is a real porting job.** Nothing works on the iPhone X yet. The iPhone 6s's
-  Qualcomm modem does LTE data under the same kernel (OrchardLinux/linux#250, #251); the
-  iPhone X has a newer Qualcomm modem, so that is a starting point, not a solution.
 - **Orchard is young** (created 2026-10-25, mostly one author, several builds a day), and
   its installer is a `curl | sh` with deep access to the phone: pin a version and read it.
 - The installed Linux storage is not encrypted, and it holds an SSH key to the devbox
@@ -131,7 +127,6 @@ wants it to run Linux rather than iOS.
 - [orchard#40](https://github.com/OrchardLinux/orchard/issues/40), [orchard#236](https://github.com/OrchardLinux/orchard/issues/236): boot chain and exploit reliability.
 - [tools#129](https://github.com/OrchardLinux/tools/issues/129): the A11 passcode limit.
 - [Cable setups](https://github.com/OrchardLinux/orchard/blob/main/docs/cable-setups.md), [removing iOS](https://github.com/OrchardLinux/orchard/blob/main/docs/remove-ios.md).
-- [linux#250](https://github.com/OrchardLinux/linux/pull/250), [linux#251](https://github.com/OrchardLinux/linux/pull/251): the iPhone 6s modem and mobile data.
 - [Hoolock Linux A11 page](https://github.com/HoolockLinux/docs/blob/master/features/A11.md): the kernel work underneath.
 
 ## Log
