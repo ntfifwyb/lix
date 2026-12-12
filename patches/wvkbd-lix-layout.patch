@@ -1,0 +1,168 @@
+diff -ruN orig/wvkbd-0.19.4/config.mobintl.h w/wvkbd-0.19.4/config.mobintl.h
+--- a/config.mobintl.h	2026-02-06 16:00:07.000000000 +0100
++++ b/config.mobintl.h	2026-12-12 20:38:25.510054381 +0100
+@@ -31,8 +31,8 @@
+ 
+ /* layers is an ordered list of layouts, used to cycle through */
+ static enum layout_id layers[] = {
+-  Full, // First layout is the default layout on startup
+-  Special,
++  Lix, // First layout is the default layout on startup
++  LixSymbols,
+   NumLayouts // signals the last item, may not be omitted
+ };
+ 
+diff -ruN orig/wvkbd-0.19.4/layout.mobintl.h w/wvkbd-0.19.4/layout.mobintl.h
+--- a/layout.mobintl.h	2026-02-06 16:00:07.000000000 +0100
++++ b/layout.mobintl.h	2026-12-12 20:38:25.509929958 +0100
+@@ -64,6 +64,8 @@
+ 	ComposeCyrChe,
+ 	ComposeCyrG,
+ 	ComposeCyrK,
++	Lix,
++	LixSymbols,
+ 	Index,
+ 	NumLayouts,
+ };
+@@ -81,7 +83,7 @@
+   keys_compose_cyr_i[], keys_compose_cyr_j[], keys_compose_cyr_e[],
+   keys_compose_cyr_u[], keys_compose_cyr_l[], keys_compose_cyr_n[],
+   keys_compose_cyr_tse[], keys_compose_cyr_che[], keys_compose_cyr_g[],
+-  keys_compose_cyr_k[], keys_dialer[], keys_index[];
++  keys_compose_cyr_k[], keys_dialer[], keys_index[], keys_lix[], keys_lix_symbols[];
+ 
+ static struct layout layouts[NumLayouts] = {
+   [Full] = {keys_full, "latin", "full", true}, // second parameter is the keymap name
+@@ -142,6 +144,8 @@
+   [ComposeCyrK] = {keys_compose_cyr_k, "cyrillic"},
+ 
+   [Index] = {keys_index,"latin","index", false},
++  [Lix] = {keys_lix, "latin", "lix", true},
++  [LixSymbols] = {keys_lix_symbols, "latin", "lixsymbols", false},
+ };
+ 
+ /* key layouts
+@@ -1714,3 +1718,123 @@
+   {"", "", 8, Pad},
+   {"", "", 0.0, Last},
+ };
++
++/* lix: two tabs, like a phone's keyboard. Digits, letters and the common punctuation; then the
++ * terminal keys and every other symbol. Both are a grid of ten columns. */
++static struct key keys_lix[] = {
++  {"1", "!", 1.0, Code, KEY_1},
++  {"2", "@", 1.0, Code, KEY_2},
++  {"3", "#", 1.0, Code, KEY_3},
++  {"4", "$", 1.0, Code, KEY_4},
++  {"5", "%", 1.0, Code, KEY_5},
++  {"6", "^", 1.0, Code, KEY_6},
++  {"7", "&", 1.0, Code, KEY_7},
++  {"8", "*", 1.0, Code, KEY_8},
++  {"9", "(", 1.0, Code, KEY_9},
++  {"0", ")", 1.0, Code, KEY_0},
++  {"", "", 0.0, EndRow},
++
++  {"q", "Q", 1.0, Code, KEY_Q},
++  {"w", "W", 1.0, Code, KEY_W},
++  {"e", "E", 1.0, Code, KEY_E},
++  {"r", "R", 1.0, Code, KEY_R},
++  {"t", "T", 1.0, Code, KEY_T},
++  {"y", "Y", 1.0, Code, KEY_Y},
++  {"u", "U", 1.0, Code, KEY_U},
++  {"i", "I", 1.0, Code, KEY_I},
++  {"o", "O", 1.0, Code, KEY_O},
++  {"p", "P", 1.0, Code, KEY_P},
++  {"", "", 0.0, EndRow},
++
++  {"a", "A", 1.0, Code, KEY_A},
++  {"s", "S", 1.0, Code, KEY_S},
++  {"d", "D", 1.0, Code, KEY_D},
++  {"f", "F", 1.0, Code, KEY_F},
++  {"g", "G", 1.0, Code, KEY_G},
++  {"h", "H", 1.0, Code, KEY_H},
++  {"j", "J", 1.0, Code, KEY_J},
++  {"k", "K", 1.0, Code, KEY_K},
++  {"l", "L", 1.0, Code, KEY_L},
++  {"-", "_", 1.0, Code, KEY_MINUS},
++  {"", "", 0.0, EndRow},
++
++  {"⇧", "⇫", 1.0, Mod, Shift, .scheme = 1},
++  {"z", "Z", 1.0, Code, KEY_Z},
++  {"x", "X", 1.0, Code, KEY_X},
++  {"c", "C", 1.0, Code, KEY_C},
++  {"v", "V", 1.0, Code, KEY_V},
++  {"b", "B", 1.0, Code, KEY_B},
++  {"n", "N", 1.0, Code, KEY_N},
++  {"m", "M", 1.0, Code, KEY_M},
++  {"/", ">", 1.0, Code, KEY_SLASH},
++  {"⌫", "⌫", 1.0, Code, KEY_BACKSPACE, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"#+=", "#+=", 1.5, NextLayer, .scheme = 1},
++  {"Ctrl", "Ctrl", 1.0, Mod, Ctrl, .scheme = 1},
++  {",", "'", 1.0, Code, KEY_COMMA},
++  {"", "Tab", 4.0, Code, KEY_SPACE},
++  {".", "?", 1.0, Code, KEY_DOT},
++  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
++
++  {"", "", 0.0, Last},
++};
++
++static struct key keys_lix_symbols[] = {
++  {"Esc", "Esc", 1.0, Code, KEY_ESC, .scheme = 1},
++  {"Tab", "Tab", 1.0, Code, KEY_TAB, .scheme = 1},
++  {"↑", "↑", 1.0, Code, KEY_UP, .scheme = 1},
++  {"↓", "↓", 1.0, Code, KEY_DOWN, .scheme = 1},
++  {"←", "←", 1.0, Code, KEY_LEFT, .scheme = 1},
++  {"→", "→", 1.0, Code, KEY_RIGHT, .scheme = 1},
++  {"⇱", "⇱", 1.0, Code, KEY_HOME, .scheme = 1},
++  {"⇲", "⇲", 1.0, Code, KEY_END, .scheme = 1},
++  {"⇞", "⇞", 1.0, Code, KEY_PAGEUP, .scheme = 1},
++  {"⇟", "⇟", 1.0, Code, KEY_PAGEDOWN, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"!", "!", 1.0, Code, KEY_1, 0, Shift},
++  {"@", "@", 1.0, Code, KEY_2, 0, Shift},
++  {"#", "#", 1.0, Code, KEY_3, 0, Shift},
++  {"$", "$", 1.0, Code, KEY_4, 0, Shift},
++  {"%", "%", 1.0, Code, KEY_5, 0, Shift},
++  {"^", "^", 1.0, Code, KEY_6, 0, Shift},
++  {"&", "&", 1.0, Code, KEY_7, 0, Shift},
++  {"*", "*", 1.0, Code, KEY_8, 0, Shift},
++  {"(", "(", 1.0, Code, KEY_9, 0, Shift},
++  {")", ")", 1.0, Code, KEY_0, 0, Shift},
++  {"", "", 0.0, EndRow},
++
++  {"-", "-", 1.0, Code, KEY_MINUS},
++  {"_", "_", 1.0, Code, KEY_MINUS, 0, Shift},
++  {"=", "=", 1.0, Code, KEY_EQUAL},
++  {"+", "+", 1.0, Code, KEY_EQUAL, 0, Shift},
++  {"[", "[", 1.0, Code, KEY_LEFTBRACE},
++  {"]", "]", 1.0, Code, KEY_RIGHTBRACE},
++  {"{", "{", 1.0, Code, KEY_LEFTBRACE, 0, Shift},
++  {"}", "}", 1.0, Code, KEY_RIGHTBRACE, 0, Shift},
++  {"\\", "\\", 1.0, Code, KEY_BACKSLASH},
++  {"|", "|", 1.0, Code, KEY_BACKSLASH, 0, Shift},
++  {"", "", 0.0, EndRow},
++
++  {"`", "`", 1.0, Code, KEY_GRAVE},
++  {"~", "~", 1.0, Code, KEY_GRAVE, 0, Shift},
++  {";", ";", 1.0, Code, KEY_SEMICOLON},
++  {":", ":", 1.0, Code, KEY_SEMICOLON, 0, Shift},
++  {"'", "'", 1.0, Code, KEY_APOSTROPHE},
++  {"\"", "\"", 1.0, Code, KEY_APOSTROPHE, 0, Shift},
++  {"/", "/", 1.0, Code, KEY_SLASH},
++  {"?", "?", 1.0, Code, KEY_DOT, 0, Shift},
++  {"<", "<", 1.0, Code, KEY_COMMA, 0, AltGr},
++  {">", ">", 1.0, Code, KEY_SLASH, 0, Shift},
++  {"", "", 0.0, EndRow},
++
++  {"abc", "abc", 1.5, NextLayer, .scheme = 1},
++  {"Ctrl", "Ctrl", 1.0, Mod, Ctrl, .scheme = 1},
++  {"Alt", "Alt", 1.0, Mod, Alt, .scheme = 1},
++  {"", "Tab", 4.0, Code, KEY_SPACE},
++  {"⌫", "⌫", 1.0, Code, KEY_BACKSPACE, .scheme = 1},
++  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
++
++  {"", "", 0.0, Last},
++};

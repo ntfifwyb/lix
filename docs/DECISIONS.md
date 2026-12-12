@@ -108,7 +108,9 @@ new ones at the bottom.
 
 ## 2026-12-12 (keyboard)
 
-- **Which keyboard look?** iOS-like but quieter and dimmer, by the user: the iOS four-row
-  layout (`simple`) with rounded near-black keys and dim grey labels, over a quiet look that
-  kept all six rows. Bigger letter keys; Esc, Tab, arrows and digits are one tap away on the
-  keyboard key, Ctrl stays on the bottom row.
+- **Which keyboard look?** iOS-like but quieter and dimmer, by the user: rounded near-black
+  keys and dim grey labels.
+- **Which tabs?** Two, by the user, after wvkbd's three felt cluttered: digits, letters and
+  common punctuation with Ctrl; then Esc, Tab, arrows and every other symbol. Both tabs are a
+  square grid of ten columns, by the user. This needs our own wvkbd build (a layout patch),
+  since its tabs are compiled in.

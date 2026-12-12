@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Builds wvkbd 0.19.4 for the phone with patches/wvkbd-lix-layout.patch: two tabs, like a
+# phone's keyboard (digits, letters and common punctuation; then terminal keys and symbols).
+# Cross-compiles against Alpine 3.24's aarch64 packages: no root, containers or phone.
+# image/build installs the result as /usr/bin/wvkbd-lix.
+# Needs curl, make, clang, lld, pkg-config and wayland-scanner.
+# Usage: scripts/build-wvkbd
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+lix=${LIX_HOME:-$HOME/.local/share/lix}
+work=${XDG_CACHE_HOME:-$HOME/.cache}/lix/wvkbd
+alpine=https://dl-cdn.alpinelinux.org/alpine/v3.24
+mkdir -p "$work/dl"
+
+fetch() { # fetch URL SHA256: into $work/dl
+  local f=$work/dl/${1##*/}
+  [ -f "$f" ] || { curl -fsSL -o "$f.part" "$1" && mv "$f.part" "$f"; }
+  echo "$2  $f" | sha256sum -c --quiet
+}
+fetch https://github.com/jjsullivan5196/wvkbd/archive/refs/tags/v0.19.4.tar.gz \
+  0f259d6c60e52149937020eeb2ab5b2a0d7dff2df735b9b0c54a5654d998d980
+fetch $alpine/main/x86_64/apk-tools-static-3.0.12-r0.apk \
+  a29b3998d0c6e12203ec3dcb77c7341560ba378395c8d7b109273bd11a9d3ade
+fetch $alpine/main/aarch64/alpine-keys-2.6-r0.apk \
+  883cfeda387f655cfc2c466995036b82abd77f8f78e1b23dc70e5154bcf9cc0b
+
+echo "== aarch64 headers and libraries"
+rm -rf "$work/tools" "$work/sysroot" "$work/src"
+mkdir -p "$work/tools" "$work/sysroot"
+tar -xzf "$work/dl/apk-tools-static-3.0.12-r0.apk" -C "$work/tools" sbin/apk.static 2>/dev/null
+tar -xzf "$work/dl/alpine-keys-2.6-r0.apk" -C "$work/tools" etc/apk/keys 2>/dev/null
+"$work/tools/sbin/apk.static" --root "$work/sysroot" --arch aarch64 --initdb --usermode --no-scripts \
+  --no-cache --keys-dir "$work/tools/etc/apk/keys" -X $alpine/main -X $alpine/community \
+  add -q musl-dev gcc wayland-dev libxkbcommon-dev pango-dev cairo-dev
+
+echo "== build"
+mkdir "$work/src"
+tar -xzf "$work/dl/v0.19.4.tar.gz" -C "$work/src" --strip-components 1
+cd "$work/src"
+patch -s -p1 < "$repo/patches/wvkbd-lix-layout.patch"
+target=aarch64-alpine-linux-musl
+export PKG_CONFIG_SYSROOT_DIR=$work/sysroot PKG_CONFIG_LIBDIR=$work/sysroot/usr/lib/pkgconfig
+make -s wvkbd-mobintl CC="clang --target=$target --sysroot=$work/sysroot -fuse-ld=lld -O2 -Wno-unused-command-line-argument"
+file wvkbd-mobintl | grep -q 'ARM aarch64' || { file wvkbd-mobintl; exit 1; }
+install -Dm 755 wvkbd-mobintl "$lix/wvkbd/wvkbd-lix"
+echo "built $lix/wvkbd/wvkbd-lix"
