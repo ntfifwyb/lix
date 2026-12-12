@@ -37,7 +37,7 @@ note = "Installed beside iOS with Orchard. Tethered: each boot starts from the c
 [[part]]
 name = "Screen"
 state = "works"
-note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear."
+note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear, no scrollbar."
 
 [[part]]
 name = "Touch"
@@ -57,7 +57,7 @@ note = "Joins the saved network at boot and after sleep. Other networks untested
 [[part]]
 name = "Devbox terminal"
 state = "works"
-note = "The screen opens a local shell; `devbox` runs SSH over Tailscale into tmux main, and Ctrl-b d returns to the phone. `battery` prints level and status."
+note = "The screen opens a local shell (`USER@iphonex:~$`, `sudo` without a password); `devbox` runs SSH over Tailscale into tmux main, and Ctrl-b d returns to the phone. `battery` prints level and status."
 
 [[part]]
 name = "Claude Code on the phone"
@@ -522,7 +522,7 @@ pr = 21
 
 [[test]]
 date = "2026-12-12"
-area = "Account"
+area = "Devbox terminal"
 what = "The phone's user is root through `sudo` without a password, and the prompt names the user."
 result = "pass"
 note = "`sudo` 1.9.17_p2 with `/etc/sudoers.d/lix` (`%wheel NOPASSWD: ALL`, `visudo -c` OK), the user added to `wheel`; `sudo -n id -un` prints `root`. `/etc/profile.d/lix-prompt.sh` sets `\\u@\\h:\\w\\$ `; a `grim` screenshot after `rc-service lix-ui restart` shows `USER@iphonex:~$`. Applied by hand over root SSH; the image gets the same from `image/build`."
