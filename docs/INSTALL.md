@@ -14,8 +14,8 @@ lacks:
 - **Touch:** our patched driver replaces the stock one (`modprobe.d/lix-touch.conf`). It loads
   only on the exact kernel it was built for, checked by the kernel image's hash, because this
   kernel doesn't check modules itself. On any other kernel the stock driver loads: no touch.
-- **SSH:** OpenSSH's `sshd` instead of Orchard's Dropbear, keys only, root included. The stock
-  image has no other way to become root. `mosh-server` is installed, so `mosh USER@iphonex`
+- **SSH:** OpenSSH's `sshd` instead of Orchard's Dropbear, keys only, root included.
+- **Root:** the user is in `wheel`, and `sudo` never asks for a password (`sudoers.d/lix`). `mosh-server` is installed, so `mosh USER@iphonex`
   works over Tailscale.
 - **Name:** `iphonex`, set at boot and sent with each DHCP request.
 - **Screen:** `lix-ui` runs sway (software rendering, no Xwayland) as the phone's user, through
@@ -266,3 +266,14 @@ screenshots and by the user on the phone.
   go before it; after it, `-l` says `No such layer`.
 - **Fixed:** sway splits a command at commas, so an unquoted `-l a,b` reaches wvkbd as `-l a`.
 - **Fixed:** at wvkbd's default font size, `Esc`, `Ctrl`, `Tab` and `Enter` overflowed their keys.
+
+
+## No scrollbar, sudo and the prompt (2026-12-12)
+
+Tried on the installed phone by hand (files copied over root SSH, `apk add sudo`,
+`addgroup USER wheel`, `rc-service lix-ui restart`), checked with `grim` screenshots and by the
+user on the phone.
+
+- **Works:** no blue marker when swiping up: foot keeps a little scrollback even with
+  `lines=0`, and `indicator-position=none` hides its position marker. `sudo -n id -un` as the
+  user prints `root`. The prompt reads `USER@iphonex:~$`.
