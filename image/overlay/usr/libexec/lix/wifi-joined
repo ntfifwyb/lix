@@ -1,0 +1,8 @@
+#!/bin/sh
+# Ask for a new address each time wlan0 joins a network. udhcpc keeps its lease when the
+# network changes (home Wi-Fi to a hotspot and back), so the phone stayed on the old network's
+# address, with no route out. Run by wpa_cli -a with the interface and the event.
+[ "$2" = CONNECTED ] || exit 0
+pkill -USR2 -x udhcpc # release the old lease
+sleep 1
+pkill -USR1 -x udhcpc # ask the network just joined

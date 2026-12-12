@@ -26,8 +26,8 @@ note = "Failed 2026-12-12: asleep draws ~280 mA, as much as idling awake, so a f
 
 [[goal]]
 what = "The same SSH connection works from a Wi-Fi network other than the home one."
-state = "not tested"
-note = "Goes through Tailscale, so it should; needs a hotspot to prove."
+state = "met"
+note = "Met 2026-12-12 on a phone hotspot: the phone's `devbox` SSH reached tmux main over Tailscale, Termius got in over SSH and mosh, and the mosh session survived the switch back to home Wi-Fi. Needed a fix: a new address on each network joined."
 
 [[part]]
 name = "Boot"
@@ -52,7 +52,7 @@ note = "Our wvkbd build with two tabs in a ten-column grid: digits, letters, Ctr
 [[part]]
 name = "Wi-Fi"
 state = "works"
-note = "Joins the saved network at boot and after sleep. Other networks untested."
+note = "Joins the saved networks at boot and after sleep, and gets a new address on each network it joins (`lix-wifi-joined`). Tested at home and on a phone hotspot."
 
 [[part]]
 name = "Devbox terminal"
@@ -539,6 +539,38 @@ result = "pass"
 note = "`patches/wvkbd-hold-no-popup.patch` on wvkbd 0.19.4: a touch move releases the key only when the finger leaves it, and `kbd_draw_key` no longer draws the popup. Rebuilt with `scripts/build-wvkbd`, installed as `/usr/bin/wvkbd-lix` over root SSH, `rc-service lix-ui restart`. Checked by the user on the phone."
 pr = 23
 
+[[test]]
+date = "2026-12-12"
+area = "Wi-Fi"
+what = "Switching from home Wi-Fi to a phone hotspot and back, the phone gets an address on each network."
+result = "fail"
+note = "`wpa_supplicant` joined the hotspot (WPA2/WPA3, 2.4 GHz), but `udhcpc` kept the home lease: wlan0 stayed on the home subnet with no default route. Back home it kept the hotspot's 172.20.10.2/28 and pinging 1.1.1.1 lost every packet."
+pr = 29
+
+[[test]]
+date = "2026-12-12"
+area = "Wi-Fi"
+what = "The same switch with `lix-wifi-joined` (release and renew on each CONNECTED event)."
+result = "pass"
+note = "Installed over root SSH. To the hotspot: 172.20.10.2/28, default route via 172.20.10.1, 1.1.1.1 at ~41 ms. Back home: home address and route, 1.1.1.1 at ~7 ms. Only `wpa_cli select_network` was run by hand."
+pr = 29
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "On a phone hotspot, with the USB link down: the phone's SSH to the devbox, and the devbox's SSH to the phone, over Tailscale."
+result = "pass"
+note = "Tailscale went direct over the hotspot's IPv6, then through the DERP relay in Frankfurt. From the phone's user, `ssh devbox` over the same config the screen's `devbox` uses found tmux `main`; root SSH from the devbox to `iphonex` worked. The screen's own tap-to-connect wasn't redone off home Wi-Fi."
+pr = 29
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "Termius gets in over SSH and mosh on the hotspot; the mosh session survives the phone moving back to home Wi-Fi."
+result = "pass"
+note = "Checked by the user in Termius; `mosh-server` 1.4.0 kept running on the phone across the switch, and the session still answered after it."
+pr = 29
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -565,3 +597,9 @@ title = "Touch keyboard: a held key never repeated"
 body = "wvkbd 0.19.4 releases the pressed key on every touch motion event (`kbd_motion_key`). The touchscreen reports small moves while a finger rests, so a held key was released within milliseconds and the client never started repeating. Our patch releases it only when the finger leaves the key; key repeat then comes from sway's defaults."
 links = ["patches/wvkbd-hold-no-popup.patch", "scripts/build-wvkbd"]
 pr = 23
+
+[[finding]]
+title = "Wi-Fi: the old network's address stayed after a switch"
+body = "`udhcpc` keeps its lease when `wpa_supplicant` moves to another network, so the phone kept the last network's address and had no route out until the lease ran out. `lix-wifi-joined` runs `wpa_cli -a` and, on each CONNECTED event, makes `udhcpc` release its lease (SIGUSR2) and ask again (SIGUSR1). It should also fire when Wi-Fi rejoins after sleep; not yet watched."
+links = ["image/overlay/usr/libexec/lix/wifi-joined", "image/overlay/etc/init.d/lix-wifi-joined"]
+pr = 29

@@ -9,7 +9,8 @@ the charger overnight.**
 `image/build` takes Orchard's published Minimal Linux v0.3.4 root (Alpine 3.24) and adds what it
 lacks:
 
-- **Wi-Fi:** `wpa_supplicant`, kept running, and `udhcpc`, which keeps asking for an address.
+- **Wi-Fi:** `wpa_supplicant`, kept running, and `udhcpc`, which keeps asking for an address;
+  `lix-wifi-joined` makes it ask again each time Wi-Fi joins a network.
 - **Drivers:** loaded at boot and as devices appear (`lix-drivers`).
 - **Touch:** our patched driver replaces the stock one (`modprobe.d/lix-touch.conf`). It loads
   only on the exact kernel it was built for, checked by the kernel image's hash, because this
@@ -277,3 +278,17 @@ user on the phone.
 - **Works:** no blue marker when swiping up: foot keeps a little scrollback even with
   `lines=0`, and `indicator-position=none` hides its position marker. `sudo -n id -un` as the
   user prints `root`. The prompt reads `USER@iphonex:~$`.
+
+## Away from home Wi-Fi (2026-12-12)
+
+Tried on the installed phone on a phone hotspot, saved with `image/set-wifi` and copied into
+`/etc/wpa_supplicant/networks.conf` over root SSH (`wpa_cli reconfigure`). The devbox's end of
+the USB link was taken down so nothing went over the cable.
+
+- **Found:** `udhcpc` kept the old network's lease after a switch, both ways: no route out.
+- **Fixed:** `lix-wifi-joined` (`wpa_cli -a`) releases and renews the lease on each CONNECTED
+  event. Installed by hand (`rc-update add lix-wifi-joined default`); `image/build` adds it.
+- **Works:** from the hotspot, SSH both ways over Tailscale (direct, then the Frankfurt relay);
+  Termius over SSH and mosh; the mosh session survived the move back to home Wi-Fi.
+- **Note:** stopping `lix-sleep` also stops the side button and the backlight, so the phone
+  can't be woken; start it again with `rc-service lix-sleep start`.
