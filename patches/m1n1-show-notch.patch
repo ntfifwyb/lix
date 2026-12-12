@@ -1,0 +1,58 @@
+diff --git a/src/kboot.c b/src/kboot.c
+index 5e545a8..2916ed2 100644
+--- a/src/kboot.c
++++ b/src/kboot.c
+@@ -69,11 +69,28 @@ int dt_set_gpu(void *dt);
+         goto err;                                                                                  \
+     } while (0)
+ 
++// Hide the notch by default; a payload variable notch=show, or building with
++// -DSHOW_NOTCH=1, hands the whole panel to the kernel instead.
++#ifndef SHOW_NOTCH
++#define SHOW_NOTCH 0
++#endif
++static bool show_notch = SHOW_NOTCH;
++
++void kboot_show_notch(bool show)
++{
++    show_notch = show;
++}
++
+ void get_notchless_fb(u64 *fb_base, u64 *fb_height)
+ {
+     *fb_base = cur_boot_args.video.base;
+     *fb_height = cur_boot_args.video.height;
+ 
++    if (show_notch) {
++        printf("FDT: Showing the notch: framebuffer is the whole panel\n");
++        return;
++    }
++
+     int node = adt_path_offset(adt, "/product");
+ 
+     if (node < 0) {
+diff --git a/src/kboot.h b/src/kboot.h
+index 3983367..5b8899b 100644
+--- a/src/kboot.h
++++ b/src/kboot.h
+@@ -22,6 +22,7 @@ struct kernel_header {
+ 
+ void kboot_set_initrd(void *start, size_t size);
+ int kboot_set_chosen(const char *name, const char *value);
++void kboot_show_notch(bool show);
+ int kboot_set_uboot(const char *name, const char *value);
+ int kboot_prepare_dt(void *fdt);
+ int kboot_boot(void *kernel);
+diff --git a/src/payload.c b/src/payload.c
+index f7b6a9b..0ef5ecd 100644
+--- a/src/payload.c
++++ b/src/payload.c
+@@ -246,6 +246,8 @@ static bool check_var(u8 **p)
+         enable_tso = val[0] == '1';
+     } else if (IS_VAR("autoboot=")) {
+         autoboot = val[0] == '1';
++    } else if (IS_VAR("notch=")) {
++        kboot_show_notch(!strcmp(val, "show"));
+     } else {
+         printf("Unknown variable %s\n", *p);
+     }
