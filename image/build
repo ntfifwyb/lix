@@ -21,7 +21,7 @@ work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
 base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
 packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu tailscale tailscale-openrc
           bash curl libgcc libstdc++ ripgrep # to install and run Claude Code
-          mosh) # to reach the phone from Termius
+          mosh openssh-server) # to reach the phone from Termius
 
 [ ! -e "$out" ] || { echo "$out exists; choose a new directory" >&2; exit 1; }
 for f in private/root/.ssh/authorized_keys private/etc/wpa_supplicant/networks.conf \
@@ -108,6 +108,11 @@ ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/seatd /etc/init.d/li
   /etc/init.d/lix-sleep "$tree/etc/runlevels/default/"
 # Orchard's button demo crashes on this phone; lix-sleep owns the side button and the backlight.
 rm -f "$tree/etc/runlevels/default/orchard-buttons"
+# OpenSSH instead of Orchard's Dropbear (see etc/ssh/sshd_config.d/lix.conf). sshd refuses a
+# locked account ("!") even with a key, so root gets "*": no password, but not locked.
+rm -f "$tree/etc/runlevels/default/orchard-ssh"
+ln -s /etc/init.d/sshd "$tree/etc/runlevels/default/sshd"
+sed -i 's/^root:![^:]*:/root:*:/' "$tree/etc/shadow"
 
 for link in "$tree"/etc/runlevels/*/*; do # every service named must be installed
   [ -e "$tree/etc/init.d/${link##*/}" ] || { echo "no service ${link##*/}" >&2; exit 1; }

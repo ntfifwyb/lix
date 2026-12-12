@@ -114,7 +114,7 @@ note = "Pinned to the kernel image's SHA-256, since this kernel doesn't check mo
 [[stack]]
 layer = "Root"
 what = "Orchard Minimal Linux v0.3.4 (Alpine 3.24, OpenRC), rebuilt by `image/build`"
-note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, root by SSH key, the interface and Tailscale."
+note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, OpenSSH (keys only) and mosh, the interface and Tailscale."
 
 [[stack]]
 layer = "Display"
@@ -124,7 +124,7 @@ note = "No GPU driver in user space. 1125x2346 at scale 3 (375x782 points), gaps
 [[stack]]
 layer = "Network"
 what = "brcmfmac, `wpa_supplicant`, `udhcpc`, `tailscaled`"
-note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3 s. The phone is `iphonex` on the tailnet; dropbear and `mosh-server` let other devices in."
+note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3 s. The phone is `iphonex` on the tailnet; OpenSSH's `sshd` and `mosh-server` let other devices in."
 
 [[stack]]
 layer = "Power"
@@ -169,9 +169,15 @@ links = ["docs/INSTALL.md#sleep-2026-12-11"]
 pr = 10
 
 [[finding]]
-title = "Dropbear drops a PTY session's output once stdin closes"
-body = "Orchard's SSH server (Dropbear v2026.94) sends nothing back from a session that has a PTY once the client closes stdin: `ssh -n -tt phone 'echo HI'` prints nothing, without `-n` it prints `HI`. The `mosh` client starts `mosh-server` exactly that way, so it fails with `Did not find mosh server startup message`. OpenSSH's `sshd` on the same phone returns the output and mosh connects. The hostname was also never set: `/etc/hostname` said `lix` but `hostname` printed `(none)`, since the `hostname` service wasn't in any runlevel; the image now adds it to `boot`."
-links = ["docs/INSTALL.md#install"]
+title = "Dropbear drops a terminal session's output once stdin closes"
+body = "Orchard's SSH server (Dropbear v2026.94) sends nothing back from a session with a PTY once the client closes stdin: `ssh -n -tt phone 'echo HI'` prints nothing, without `-n` it prints `HI`. The `mosh` client starts `mosh-server` exactly that way, so it failed with `Did not find mosh server startup message`. The image now runs OpenSSH's `sshd` instead, keys only; root's shadow entry becomes `*`, since sshd refuses a locked (`!`) account even with a key."
+links = ["docs/INSTALL.md#ssh-and-mosh-from-other-devices-2026-12-12", "image/overlay/etc/ssh/sshd_config.d/lix.conf"]
+pr = 16
+
+[[finding]]
+title = "The hostname was never set"
+body = "`/etc/hostname` said `lix`, but `hostname` printed `(none)`: the stock image has OpenRC's `hostname` service in no runlevel. The image now adds it to `boot`."
+links = ["docs/INSTALL.md#ssh-and-mosh-from-other-devices-2026-12-12"]
 pr = 16
 
 # Tests, oldest first.
@@ -426,6 +432,14 @@ pr = 16
 date = "2026-12-12"
 area = "Devbox terminal"
 what = "mosh from the ThinkCentre to the phone over Tailscale."
-result = "partial"
-note = "mosh 1.4.0 fails against Dropbear (`Did not find mosh server startup message`); against OpenSSH `sshd` on port 2222 it connects and runs a command on `iphonex`."
+result = "fail"
+note = "mosh 1.4.0 against Orchard's Dropbear: `Did not find mosh server startup message`."
+pr = 16
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "mosh and SSH to `iphonex` with OpenSSH's `sshd` as the phone's server."
+result = "pass"
+note = "mosh 1.4.0 connects by name over Tailscale and runs a command on `iphonex`; `ssh iphone` over the cable still matches the pinned host key (Dropbear's Ed25519 key, converted)."
 pr = 16
