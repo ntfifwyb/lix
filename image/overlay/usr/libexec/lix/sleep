@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""Put the phone to sleep (s2idle) on the side button or when nobody touches it.
+"""Put the phone to sleep (s2idle) on the side button.
 
-The side button sleeps and wakes. After LIX_IDLE seconds without touch or a button it sleeps
-by itself. Only the side button lights the screen: any other wake (a charger plugged,
+The side button sleeps and wakes. With LIX_IDLE set (seconds without touch or a button), it
+also sleeps by itself; the default, 0, never does. Only the side button lights the screen: any other wake (a charger plugged,
 unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
 battery level and charge, to measure drain. Wi-Fi is off while it sleeps.
 """
@@ -109,7 +109,7 @@ def suspend():
 
 
 def main():
-    idle = int(os.environ.get("LIX_IDLE", "300"))
+    idle = int(os.environ.get("LIX_IDLE", "0"))
     buttons = device("Apple SMC power/lid events")
     touch = device("Apple iPhone X Touchscreen")
     sel = selectors.DefaultSelector()
