@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle on the side button or after 5 minutes idle; wakes cleanly, but saves no power (~280 mA asleep), so the phone needs the charger overnight."
+note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly, but saves no power (~280 mA asleep), so the phone needs the charger overnight."
 
 [[part]]
 name = "Battery and charging"
@@ -123,7 +123,7 @@ note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3
 
 [[stack]]
 layer = "Power"
-what = "s2idle, driven by `lix-sleep` on the side button or after idle"
+what = "s2idle, driven by `lix-sleep` on the side button"
 note = "Woken only by the side button or a charger change: wake-on-touch can't be armed."
 
 # What was found on the way, and what was done about it.
@@ -570,6 +570,14 @@ what = "Termius gets in over SSH and mosh on the hotspot; the mosh session survi
 result = "pass"
 note = "Checked by the user in Termius; `mosh-server` 1.4.0 kept running on the phone across the switch, and the session still answered after it."
 pr = 29
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "With `LIX_IDLE=0`, the phone stays awake with the screen on past the old 5-minute idle time."
+result = "pass"
+note = "Installed over root SSH, `rc-service lix-sleep restart` (`--env LIX_IDLE=0`). Over 6 min, no sleep in `/var/log/lix-sleep.log` and `bl_power` stayed 0 (screen on). Whether the phone was touched in that time wasn't controlled; `tests/test_sleep.py` covers idle 0 never sleeping."
+pr = 30
 
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"

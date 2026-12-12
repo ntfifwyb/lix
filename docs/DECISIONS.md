@@ -130,3 +130,8 @@ new ones at the bottom.
 - **Mobile data?** Dropped, by the user: they don't need it. Away from home Wi-Fi the phone
   joins another Wi-Fi network or a hotspot (goal 4). This replaces "then mobile data" in the
   priority order above.
+
+## 2026-12-12 (sleep on the button only)
+
+- **Sleep when idle?** No, by the user: the phone sleeps only when the side button is pressed.
+  `LIX_IDLE` now defaults to 0; this replaces the 5 minutes in "When does it sleep?" above.
