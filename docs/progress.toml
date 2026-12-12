@@ -12,7 +12,7 @@
 [[goal]]
 what = "From a woken phone, using only the touchscreen, reach a devbox shell over SSH within 15 seconds."
 state = "not tested"
-note = "The screen opens straight into the devbox's tmux; the time from wake to prompt isn't measured yet."
+note = "The screen opens a shell on the phone; `devbox` attaches the devbox's tmux. The time from wake to prompt isn't measured yet."
 
 [[goal]]
 what = "Type and run a 40-character command on the touch keyboard, including Ctrl, Esc, Tab and arrows."
@@ -57,7 +57,7 @@ note = "Joins the saved network at boot and after sleep. Other networks untested
 [[part]]
 name = "Devbox terminal"
 state = "works"
-note = "SSH over Tailscale into tmux main, reconnecting by itself."
+note = "The screen opens a local shell; `devbox` runs SSH over Tailscale into tmux main, and Ctrl-b d returns to the phone. `battery` prints level and status."
 
 [[part]]
 name = "Claude Code on the phone"
@@ -399,3 +399,11 @@ what = "Drain asleep with Wi-Fi and Bluetooth switched off for the sleep."
 result = "fail"
 note = "27 min asleep (1630 s), 710 → 569 mAh: 311 mA, no better than with the radios on (263 mA). Awake, screen dark, from the battery (40 s averages): 307 mA, 271 with Wi-Fi off, 298 with the AOP sensor drivers unloaded, 276 again: all within the noise."
 pr = 10
+
+[[test]]
+date = "2026-12-12"
+area = "Devbox terminal"
+what = "Terminal-first: the screen opens a shell on the phone; `devbox` and `battery` are commands."
+result = "pass"
+note = "Shell on boot; `devbox` attached tmux main and Ctrl-b d returned to the phone's shell; `battery` printed the level and status."
+pr = 15
