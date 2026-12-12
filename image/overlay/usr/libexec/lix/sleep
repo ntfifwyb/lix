@@ -4,7 +4,7 @@
 The side button sleeps and wakes. With LIX_IDLE set (seconds without touch or a button), it
 also sleeps by itself; the default, 0, never does. Only the side button lights the screen: any other wake (a charger plugged,
 unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
-battery level and charge, to measure drain. Wi-Fi is off while it sleeps.
+battery level and charge, to measure drain. Wi-Fi and CPUs 1-5 are off while it sleeps.
 """
 import glob
 import os
@@ -88,9 +88,19 @@ def radios(on):
             pass
 
 
+def cores(on):
+    """CPUs 1-5. s2idle only takes them to WFI; offline, the phone draws ~50 mA less."""
+    for online in sorted(glob.glob("/sys/devices/system/cpu/cpu[1-9]*/online")):
+        try:
+            write(online, "1" if on else "0")
+        except OSError:
+            pass
+
+
 def suspend():
     """Sleep until a wake source fires; returns whether the phone really slept."""
     radios(False)
+    cores(False)
     with open("/sys/power/wakeup_count") as f:
         count = f.read().strip()
     log(f"sleep, {battery()}")
@@ -102,6 +112,7 @@ def suspend():
     except OSError as e:
         error = e.strerror
     asleep = round(time.time() - start)
+    cores(True)
     radios(True)
     # The kernel can report an error after a real sleep, when a driver fails to resume.
     log(f"{'wake' if error is None else 'woke with ' + error} after {asleep} s, {battery()}")
