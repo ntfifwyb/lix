@@ -1,0 +1,4 @@
+#!/bin/sh
+# Battery level, charge and status, e.g. "37% 1050 mAh charging".
+b=/sys/class/power_supply/macsmc-battery
+echo "$(cat $b/capacity)% $(($(cat $b/charge_now) / 1000)) mAh $(tr A-Z a-z < $b/status)"
