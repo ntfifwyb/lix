@@ -1,7 +1,7 @@
 # lix
 
 Linux on an iPhone X, so the phone becomes a pocket terminal for a home devbox: pick it up,
-connect over SSH, work. Screen, touch and Wi-Fi come first; mobile data is next. It builds on
+connect over SSH, work. Screen, touch and Wi-Fi come first; mobile data is out of scope. It builds on
 [Orchard](https://github.com/OrchardLinux/orchard).
 
 Status: installed beside iOS; it boots into a full-screen terminal on the devbox over
