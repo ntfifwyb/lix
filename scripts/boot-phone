@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Starts the installed lix on the phone: the one way to boot it. Run it in a terminal you can
+# see: orchard waits for DFU mode and shows the button steps with a countdown.
+# It starts our m1n1 (scripts/build-m1n1), which shows the screen beside the notch, when it
+# has been built; otherwise Orchard's published one. Extra arguments go to `orchard launch`,
+# e.g. --m1n1 FILE for another m1n1.
+# The full log goes to ~/.local/share/lix/logs/boot-<time>.log (it holds the phone's ECID:
+# redact it before sharing).
+# Usage: scripts/boot-phone [orchard launch options]
+set -euo pipefail
+lix=${LIX_HOME:-$HOME/.local/share/lix}
+orchard=${ORCHARD:-$lix/tools-0.4.13/orchard}
+m1n1=$lix/m1n1-show-notch/m1n1.bin
+args=()
+case " $* " in *" --m1n1 "*) ;; *) [ -f "$m1n1" ] && args=(--m1n1 "$m1n1") ;; esac
+[ ${#args[@]} -gt 0 ] || echo "No $m1n1 (scripts/build-m1n1): the top 90 rows stay hidden."
+mkdir -p "$lix/logs"
+log=$lix/logs/boot-$(date +%Y%m%d-%H%M%S).log
+cat <<'EOF'
+Put the phone in DFU with the cable in; the guide below counts the steps.
+If it lands in recovery or iOS, just run this again. Holding Side too long gives the Apple logo.
+EOF
+# --busy-cpu: Orchard advises it where the exploit only gets in under load.
+exec "$orchard" launch --busy-cpu --log "$log" "${args[@]}" "$@"

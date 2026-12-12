@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Builds Orchard's m1n1 with patches/m1n1-show-notch.patch, so Linux gets the whole
+# 1125x2436 panel, ears included; scripts/boot-phone starts it when it exists.
+# Needs git, make, clang and lld (llvm-config on the PATH).
+# Usage: scripts/build-m1n1
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+lix=${LIX_HOME:-$HOME/.local/share/lix}
+src=${XDG_CACHE_HOME:-$HOME/.cache}/lix/m1n1
+commit=664774596173cf0afe958547faad554375c4ed0a # OrchardLinux/m1n1 main, 2026-12-12
+[ -d "$src/.git" ] || git clone -q --filter=blob:none https://github.com/OrchardLinux/m1n1.git "$src"
+cd "$src"
+git fetch -q origin "$commit" 2>/dev/null || true
+git checkout -q --force "$commit"
+git clean -qfdx
+git submodule -q update --init --recursive
+git apply "$repo/patches/m1n1-show-notch.patch"
+make -j"$(nproc)" USE_CLANG=1 CHAINLOADING=1 EXTRA_CFLAGS=-DSHOW_NOTCH=1 >/dev/null
+mkdir -p "$lix/m1n1-show-notch"
+cp build/m1n1.bin "$lix/m1n1-show-notch/m1n1.bin"
+echo "built $lix/m1n1-show-notch/m1n1.bin"

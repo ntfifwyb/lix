@@ -83,7 +83,14 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
 The phone's screen opens straight into the devbox terminal. For a shell on the phone itself,
 `ssh iphone` (the installer adds it to `~/.ssh`) with the password you gave the installer.
 
-Start the system again later with `orchard launch`. Root shell over the cable:
+**Starting it (every cold start):** `scripts/boot-phone`, in a terminal you can see. The iPhone X
+can't start Linux on its own: the exploit only runs from DFU mode, so each power-on needs the
+cable and the DFU buttons. The script waits for DFU and Orchard counts the button steps; a
+miss lands in recovery (with `orchard recovery auto-boot off`, set 2026-12-12) or iOS, so run
+it again. It starts our m1n1 when `scripts/build-m1n1` has built it (once per computer;
+needs clang and lld): Orchard's m1n1 hides the top 90 rows of the panel, ours hands Linux the
+whole screen so the battery level sits beside the notch. `--m1n1 FILE` starts another one.
+Root shell over the cable:
 `ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
 
 ## Tried so far (2026-12-11)
@@ -222,3 +229,18 @@ checked with `grim` screenshots.
   `lix-ui` left the old terminal loop running, and the screen split into two terminals; the
   loop now stops with its sway.
 - **Not checked yet:** how it looks to the eye on the phone (screenshots only).
+
+## The screen beside the notch (2026-12-12)
+
+Orchard's m1n1 gives Linux a framebuffer without the notch's 90 rows (`get_notchless_fb` in
+`src/kboot.c`: 1125x2346). `patches/m1n1-show-notch.patch` adds `-DSHOW_NOTCH=1` (and a
+`notch=show` payload variable), so the kernel gets the whole 1125x2436 panel.
+
+- **Works:** started with `scripts/boot-phone` and the patched m1n1 on the second DFU try
+  (the first dropped off USB at checkm8 and went back to iOS). `fb0` is `1125,2436`.
+- **The bar:** the battery level in Adwaita Mono 8, regular, `#888888`, centred on the right
+  ear: a 64-point block 10 points from the edge, centred at 333 of 375 points (the notch takes
+  the middle 209). Measured on a `grim` screenshot: the text spans x 952–1046 px. The user
+  checked it by eye, and that a tap just under the bar lands under the finger.
+- **Boot:** `orchard recovery auto-boot off` so a failed start stops in recovery, not iOS.
+

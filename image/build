@@ -19,7 +19,7 @@ data=${LIX_DATA:-$HOME/.local/share/lix}
 orchard=$data/orchard-dev-20261211.1210
 work=${LIX_WORK:-$HOME/.cache/claude-worktrees/lix-image}
 base=https://github.com/OrchardLinux/minimal-linux/releases/download/v0.3.4
-packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu tailscale tailscale-openrc
+packages=(wpa_supplicant iw eudev seatd sway foot wvkbd font-dejavu adwaita-fonts-mono tailscale tailscale-openrc
           bash curl libgcc libstdc++ ripgrep # to install and run Claude Code
           mosh openssh-server) # to reach the phone from Termius
 

@@ -37,7 +37,7 @@ note = "Installed beside iOS with Orchard. Tethered: each boot starts from the c
 [[part]]
 name = "Screen"
 state = "works"
-note = "sway with software rendering, 1125x2346 at scale 3; pure black, with the battery level beside the notch."
+note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our m1n1 patch); pure black, the battery level centred in the right ear."
 
 [[part]]
 name = "Touch"
@@ -98,8 +98,8 @@ note = "A spare, erased to iOS 16 with no passcode so the boot exploit can enter
 
 [[stack]]
 layer = "Boot"
-what = "checkm8 through palera1n, then Pongo and m1n1 (Orchard tools v0.4.13)"
-note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer. About half the attempts fall back to iOS and are retried."
+what = "checkm8 through palera1n, then Pongo and m1n1 (Orchard tools v0.4.13; m1n1 `6647745` with our notch patch, clang/lld 23)"
+note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide). About half the attempts fall back and are retried; auto-boot is off, so they stop in recovery."
 
 [[stack]]
 layer = "Kernel"
@@ -119,7 +119,7 @@ note = "Installed beside iOS on a 32 GB split; adds Wi-Fi, drivers at boot, Open
 [[stack]]
 layer = "Display"
 what = "sway with pixman (software) rendering, `foot`, `wvkbd-mobintl`"
-note = "No GPU driver in user space. 1125x2346 at scale 3 (375x782 points); a 30-point `swaybar` clears the notch and shows the battery level. cage was ruled out: no layer-shell for the keyboard."
+note = "No GPU driver in user space. 1125x2436 at scale 3 (375x812 points); a 30-point `swaybar` clears the notch and shows the battery level in Adwaita Mono. cage was ruled out: no layer-shell for the keyboard."
 
 [[stack]]
 layer = "Network"
@@ -471,3 +471,34 @@ what = "Pure black theme and the battery level beside the notch."
 result = "pass"
 note = "Screenshots (`grim`): black terminal (`foot` `[colors-dark]`), dark grey `wvkbd` keys, `97%` in the right ear, 88 px clear of the edge. Two `lix-ui` restarts in a row leave one terminal."
 pr = 17
+
+[[test]]
+date = "2026-12-12"
+area = "Boot"
+what = "Start the installed system with the patched m1n1 (`orchard launch --m1n1`, `--busy-cpu`)."
+result = "fail"
+note = "The phone dropped off USB at checkm8 and went back to iOS, before m1n1 ran."
+pr = 18
+
+[[test]]
+date = "2026-12-12"
+area = "Screen"
+what = "The patched m1n1 hands Linux the whole panel, notch rows included."
+result = "pass"
+note = "Started with `scripts/boot-phone` (palera1n route, 30 s): `fb0` `virtual_size` is `1125,2436` (was 1125,2346)."
+pr = 18
+
+[[test]]
+date = "2026-12-12"
+area = "Screen"
+what = "Battery level centred in the right ear, in Adwaita Mono, dimmed; touch just under the bar."
+result = "pass"
+note = "Screenshot (`grim`): `100%` spans x 952–1046 px of 1125, centred at 999 against the ear's 1000. The user confirmed it by eye, and that a tap under the bar lands under the finger."
+pr = 18
+
+[[finding]]
+title = "Screen: Orchard's m1n1 hides the notch rows"
+body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status."
+links = ["patches/m1n1-show-notch.patch", "scripts/build-m1n1", "docs/INSTALL.md#the-screen-beside-the-notch-2026-12-12"]
+pr = 18
+
