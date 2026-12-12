@@ -22,7 +22,7 @@ note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
 state = "in progress"
-note = "Failed 2026-12-12: asleep draws ~280 mA, as much as idling awake, so a full battery lasts ~10 h. Needs Orchard's kernel to power down the display pipe and the CPUs in sleep."
+note = "Failed 2026-12-12 at ~280 mA asleep (~10 h). CPUs 1-5 offline in sleep brought it to 188 mA (~15 h); 8 h asleep fits, but a night plus a day doesn't. The rest (~210 mA awake with one core) needs kernel work: the display pipe, PCIe and the fabric stay powered."
 
 [[goal]]
 what = "The same SSH connection works from a Wi-Fi network other than the home one."
@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly, but saves no power (~280 mA asleep), so the phone needs the charger overnight."
+note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight."
 
 [[part]]
 name = "Battery and charging"
@@ -123,7 +123,7 @@ note = "SSH to the devbox over Tailscale, into tmux `main`, reconnecting every 3
 
 [[stack]]
 layer = "Power"
-what = "s2idle, driven by `lix-sleep` on the side button"
+what = "s2idle, driven by `lix-sleep` on the side button, with CPUs 1-5 offline"
 note = "Woken only by the side button or a charger change: wake-on-touch can't be armed."
 
 # What was found on the way, and what was done about it.
@@ -579,6 +579,22 @@ result = "pass"
 note = "Installed over root SSH, `rc-service lix-sleep restart` (`--env LIX_IDLE=0`). Over 6 min, no sleep in `/var/log/lix-sleep.log` and `bl_power` stayed 0 (screen on). Whether the phone was touched in that time wasn't controlled; `tests/test_sleep.py` covers idle 0 never sleeping."
 pr = 30
 
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Awake with the screen dark, on `force-discharge`: which parts change the draw."
+result = "partial"
+note = "40 s averages of `current_now`, USB cable in, `lix-sleep` stopped. All cores: 254-293 mA (4 runs). CPUs 4-5 offline: 229. CPUs 1-3 offline: 241. CPUs 1-5 offline: 221-223 (3 runs, min 213). Wi-Fi PCIe runtime PM `auto`: 259 (the devices stayed active). Wi-Fi driver unloaded: 250, within the noise."
+pr = 31
+
+[[test]]
+date = "2026-12-12"
+area = "Sleep and wake"
+what = "Drain asleep off the charger with CPUs 1-5 offline during the sleep."
+result = "pass"
+note = "1760 s asleep, cable out, 2855 -> 2763 mAh: 188 mA, against 263-311 mA before. Woken by the side button; all six CPUs back online and typing worked (checked by the user)."
+pr = 31
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -611,3 +627,9 @@ title = "Wi-Fi: the old network's address stayed after a switch"
 body = "`udhcpc` keeps its lease when `wpa_supplicant` moves to another network, so the phone kept the last network's address and had no route out until the lease ran out. `lix-wifi-joined` runs `wpa_cli -a` and, on each CONNECTED event, makes `udhcpc` release its lease (SIGUSR2) and ask again (SIGUSR1). It should also fire when Wi-Fi rejoins after sleep; not yet watched."
 links = ["image/overlay/usr/libexec/lix/wifi-joined", "image/overlay/etc/init.d/lix-wifi-joined"]
 pr = 29
+
+[[finding]]
+title = "Sleep: offline CPUs draw less than s2idle's WFI"
+body = "On the A11 `apple_cpuidle` has only `WFI` and `WFI-S2IDLE`, so idle and asleep cores stay powered. Taking CPUs 1-5 offline (CPU hotplug) cuts ~50 mA awake and brought sleep from 263-311 mA to 188 mA. `lix-sleep` now does it around each sleep. About 210 mA remains with one core: the display pipe, PCIe and the SoC fabric."
+links = ["image/overlay/usr/libexec/lix/sleep", "docs/INSTALL.md#power-drain-2026-12-12"]
+pr = 31

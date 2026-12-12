@@ -292,3 +292,18 @@ the USB link was taken down so nothing went over the cable.
   Termius over SSH and mosh; the mosh session survived the move back to home Wi-Fi.
 - **Note:** stopping `lix-sleep` also stops the side button and the backlight, so the phone
   can't be woken; start it again with `rc-service lix-sleep start`.
+
+## Power drain (2026-12-12)
+
+Measured on the installed phone over root SSH with a small helper: `force-discharge`, screen
+dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
+
+- **Found:** CPUs 1-5 offline cut the awake draw from 254-293 mA to 221-223 mA; the two big
+  cores (4-5) give most of it. Wi-Fi's PCIe runtime PM and unloading its driver stayed within
+  the noise. CPU frequency isn't the cause: idle cores already sit at 300 MHz.
+- **Changed:** `lix-sleep` takes CPUs 1-5 offline before each sleep and back after.
+- **Measured:** 188 mA asleep off the charger (1760 s, 2855 -> 2763 mAh), against 263-311 mA
+  before: a full battery lasts about 15 h asleep.
+- **Left:** ~210 mA with one core awake. 47 of 100 power domains stay on, among them the display
+  pipe (`disp0_*`, `mipi_dsi`), PCIe and the fabric; powering them down needs kernel work.
+- **Note:** the phone has no RTC wake alarm, so a sleep test needs the side button to end it.
