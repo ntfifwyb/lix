@@ -113,7 +113,7 @@ ln -s /etc/init.d/lix-drivers /etc/init.d/hostname "$tree/etc/runlevels/boot/"
 # The stock image never mounts /dev/pts, so SSH logins get no terminal.
 ln -s /etc/init.d/devfs "$tree/etc/runlevels/sysinit/devfs"
 ln -s /etc/init.d/udev /etc/init.d/udev-trigger "$tree/etc/runlevels/sysinit/"
-ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/seatd /etc/init.d/lix-ui /etc/init.d/tailscale \
+ln -s /etc/init.d/lix-wifi /etc/init.d/lix-dhcp /etc/init.d/lix-wifi-joined /etc/init.d/seatd /etc/init.d/lix-ui /etc/init.d/tailscale \
   /etc/init.d/lix-sleep "$tree/etc/runlevels/default/"
 # Orchard's button demo crashes on this phone; lix-sleep owns the side button and the backlight.
 rm -f "$tree/etc/runlevels/default/orchard-buttons"

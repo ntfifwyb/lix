@@ -1,0 +1,8 @@
+#!/sbin/openrc-run
+description="Renew the Wi-Fi address on joining a network"
+supervisor=supervise-daemon
+command=/usr/sbin/wpa_cli
+command_args="-i wlan0 -a /usr/libexec/lix/wifi-joined"
+respawn_delay=2
+respawn_max=0
+depend() { after lix-wifi lix-dhcp; }
