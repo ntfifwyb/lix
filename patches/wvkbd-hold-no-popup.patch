@@ -1,0 +1,42 @@
+--- a/keyboard.c
++++ b/keyboard.c
+@@ -396,11 +396,11 @@
+             kb->last_swipe = intersect_key;
+             kbd_draw_key(kb, kb->last_swipe, Swipe);
+         }
+-    } else {
++    } else if (kb->last_press && kbd_get_key(kb, x, y) != kb->last_press) {
++        // Only a finger that leaves the key releases it: a touchscreen reports
++        // small moves all the time, and each one ended a held key (no repeat).
+         kbd_unpress_key(kb, time);
+     }
+-
+-    kbd_clear_last_popup(kb);
+ }
+ 
+ void
+@@ -629,23 +629,7 @@
+ 
+     drw_draw_text(kb->surf, scheme->text, k->x, k->y, k->w, k->h,
+                   KBD_KEY_BORDER, label, scheme->font_description);
+-
+-    if (type == Press || type == Unpress) {
+-        kbd_clear_last_popup(kb);
+-
+-        kb->last_popup_x = k->x;
+-        kb->last_popup_y = kb->h + k->y - k->h;
+-        kb->last_popup_w = k->w;
+-        kb->last_popup_h = k->h;
+-
+-        drw_fill_rectangle(kb->popup_surf, scheme->bg, k->x,
+-                           kb->last_popup_y, k->w, k->h, scheme->rounding);
+-        draw_inset(kb->popup_surf, k->x, kb->last_popup_y, k->w, k->h,
+-                   KBD_KEY_BORDER, scheme->high, scheme->rounding);
+-        drw_draw_text(kb->popup_surf, scheme->text, k->x, kb->last_popup_y,
+-                      k->w, k->h, KBD_KEY_BORDER, label,
+-                      scheme->font_description);
+-    }
++    // No enlarged copy of the key above the keyboard while it is pressed.
+ }
+ 
+ void
