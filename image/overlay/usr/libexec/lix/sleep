@@ -4,7 +4,7 @@
 The side button sleeps and wakes. After LIX_IDLE seconds without touch or a button it sleeps
 by itself. Only the side button lights the screen: any other wake (a charger plugged,
 unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
-battery level and charge, to measure drain. Wi-Fi and Bluetooth are off while it sleeps.
+battery level and charge, to measure drain. Wi-Fi is off while it sleeps.
 """
 import glob
 import os
@@ -78,10 +78,12 @@ def log(message):
 
 
 def radios(on):
-    """Wi-Fi and Bluetooth: the kernel keeps the A11's Wi-Fi chip powered over sleep."""
-    for soft in glob.glob("/sys/class/rfkill/rfkill*/soft"):
+    """Wi-Fi: the kernel keeps the A11's Wi-Fi chip powered over sleep."""
+    for kill in glob.glob("/sys/class/rfkill/rfkill*"):
         try:
-            write(soft, "0" if on else "1")
+            with open(kill + "/type") as f:
+                if f.read().strip() == "wlan":
+                    write(kill + "/soft", "0" if on else "1")
         except OSError:
             pass
 

@@ -170,3 +170,6 @@ Tried on the installed phone, then built into the image (`image/build` passes).
   The CPUs only reach `WFI-S2IDLE`, and Orchard's kernel keeps the A11's PCIe ports (Wi-Fi,
   storage) and display domains powered over sleep. Wakes from the SMC (`macsmc-input`) come
   every few minutes on the charger; they now stay dark and sleep again.
+- **Wi-Fi off while asleep, Bluetooth never on:** `lix-sleep` blocks Wi-Fi (rfkill) before each
+  sleep and unblocks it after; it reassociates in ~3 s. Bluetooth isn't used, so its drivers
+  are blacklisted (`/etc/modprobe.d/lix-no-bluetooth.conf`).
