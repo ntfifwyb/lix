@@ -47,7 +47,7 @@ note = "Needs our driver patch (patches/touch-idle-packet.patch). Several finger
 [[part]]
 name = "Touch keyboard"
 state = "works"
-note = "wvkbd, with Esc, Ctrl, Tab and arrows on its top row; dark grey keys on black."
+note = "wvkbd, laid out like iOS in four rows of dim rounded keys; Ctrl on the bottom row, Esc, Tab, arrows and digits one tap away."
 
 [[part]]
 name = "Wi-Fi"
@@ -495,6 +495,14 @@ what = "Battery level centred in the right ear, in Adwaita Mono, dimmed; touch j
 result = "pass"
 note = "Screenshot (`grim`): `100%` spans x 952–1046 px of 1125, centred at 999 against the ear's 1000. The user confirmed it by eye, and that a tap under the bar lands under the finger."
 pr = 18
+
+[[test]]
+date = "2026-12-12"
+area = "Touch keyboard"
+what = "An iOS-like keyboard: four rows, rounded near-black keys, dim labels."
+result = "pass"
+note = "`wvkbd-mobintl` 0.19.4 with `-l simple,full,special`, `-R 10`, DejaVu Sans 10, 240 points high. Three looks compared on `grim` screenshots and on the phone; the user picked this one. Started from `/etc/lix/sway.conf` by `lix-ui`."
+pr = 19
 
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"

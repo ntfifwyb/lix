@@ -105,3 +105,10 @@ new ones at the bottom.
   on the OLED screen, so the notch and corners vanish and dark areas draw no power.
 - **Status line?** Yes, beside the notch, and only the battery level as a number (`67%`), by
   the user. (decided by Claude, pending review) In the right ear, updated every 30 s.
+
+## 2026-12-12 (keyboard)
+
+- **Which keyboard look?** iOS-like but quieter and dimmer, by the user: the iOS four-row
+  layout (`simple`) with rounded near-black keys and dim grey labels, over a quiet look that
+  kept all six rows. Bigger letter keys; Esc, Tab, arrows and digits are one tap away on the
+  keyboard key, Ctrl stays on the bottom row.
