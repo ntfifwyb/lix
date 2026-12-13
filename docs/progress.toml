@@ -627,6 +627,14 @@ result = "pass"
 note = "Slept 8 s (s2idle) and woke on the side button; the picture came back and typing worked (checked by the user). No panel errors in the log."
 pr = 33
 
+[[test]]
+date = "2026-12-13"
+area = "Sleep and wake"
+what = "`apple-dsi-bl` patched to put the OLED panel to sleep on blank (DCS 0x28 + 0x10) and wake it on unblank (0x11 + 0x29), against Orchard's built-in driver."
+result = "pass"
+note = "Built as a renamed module (system clang 23.1.5, Orchard's published config) and bound in place of the built-in driver. Blanked, CPUs 1-5 offline, 40 s each on `force-discharge`, three pairs in alternating order: 138-140 mA against 206-209 mA. Unblank brings the picture back, and side-button sleep and wake work with it (checked by the user). No DSI errors. Sent upstream as OrchardLinux/linux#420."
+pr = 34
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -674,6 +682,6 @@ pr = 32
 
 [[finding]]
 title = "Power: a dark OLED panel at brightness 0 still draws ~67 mA"
-body = "With no native A11 display driver, simpledrm keeps the display pipe and the DSI link up, and `apple-dsi-bl` blanks only by sending brightness 0. The panel's own DCS display-off and sleep-in, sent through the DSI host's generic command FIFO like the brightness command, cut the draw with the screen dark from ~205 to ~138 mA (a third); sleep-out and display-on bring it back. `lix-sleep` does this from user space; the right place is `apple-dsi-bl`'s blank path."
-links = ["image/overlay/usr/libexec/lix/sleep", "docs/INSTALL.md#oled-panel-asleep-when-dark-2026-12-13"]
+body = "With no native A11 display driver, simpledrm keeps the display pipe and the DSI link up, and `apple-dsi-bl` blanks only by sending brightness 0. The panel's own DCS display-off and sleep-in, sent through the DSI host's generic command FIFO like the brightness command, cut the draw with the screen dark from ~205 to ~138 mA (a third); sleep-out and display-on bring it back. `lix-sleep` does this from user space; the right place is `apple-dsi-bl`'s blank path, sent upstream as OrchardLinux/linux#420 (2026-12-13)."
+links = ["image/overlay/usr/libexec/lix/sleep", "patches/apple-dsi-bl-panel-sleep.patch", "docs/INSTALL.md#oled-panel-asleep-when-dark-2026-12-13", "https://github.com/OrchardLinux/linux/pull/420"]
 pr = 33
