@@ -2,6 +2,10 @@
 
 Research for the owner's go/no-go (2026-12-13). Nothing here has been written to the phone.
 
+**Status: on hold, before the write** (owner's decision, 2026-12-13). The approval was for the
+one-byte write only if the phone charges in DFU, and that can't be checked: DFU on this phone
+lasts 50 s ([below](#dfu-lasts-50-seconds)).
+
 **Goal:** the phone lands in DFU by itself whenever it powers on, so a computer it's plugged
 into can run the exploit and start Linux with no button steps (and retry by itself when
 checkm8 misses).
@@ -122,18 +126,39 @@ the usual way afterwards, since button DFU is checked by the boot ROM before it 
   ([usbliter8 analysis](https://www.amcrypto.jp/security/usbliter8_Analysis.html)). If
   checkm8 never gets in this way, button DFU still works: launch as today and undo.
 - **Charging while off.** The charging screens and the charge setup are iBoot's (`bat0`,
-  `chg0`… above). With iBoot gone a plugged-in phone sits in DFU; whether the PMIC charges
-  there, and how fast, is unknown. A phone run flat might not come back without a charge
-  path. Check first: an hour in button DFU on the charger, comparing `battery` before and
-  after.
+  `chg0`… above). With iBoot broken, an idle phone would most likely loop: 50 s in DFU, a
+  reboot, the failed load, DFU again. On the ThinkCentre that's fine: a udev rule starts lix
+  within the 50 s, and lix charges (0.6 A). The risk is a phone run flat away from it and then
+  plugged into a plain charger: whether the loop charges is unknown, and can't be measured
+  ([below](#dfu-lasts-50-seconds)). If it doesn't, only a DFU restore, which erases the phone,
+  brings it back.
 - **No iOS and no recovery mode while it's broken.** iOS can't start (it's to be deleted
   anyway, `docs/DECISIONS.md`); Finder still sees the phone in DFU.
 - **Unknown write behaviour of the SSD.** The controller might refuse writes outside the
   first namespace; the dd then fails and nothing changes.
 - The Secure Enclave firmware (`sepi`) shares the namespace; the step doesn't touch it.
 
+## DFU lasts 50 seconds
+
+Tested 2026-12-13, iOS and iBoot intact, on the ThinkCentre's cable, the phone entered with
+the buttons and then left alone. Times from the ThinkCentre's kernel log:
+
+| Run | Host | Entered DFU | Left DFU | In DFU |
+| --- | --- | --- | --- | --- |
+| 1 | nothing sent | 17:55:44 | 17:56:33 | 49 s |
+| 2 | nothing sent | 17:59:55 | 18:00:45 | 50 s |
+| 3 | `scripts/dfu-time`: `DFU_GETSTATUS` every 5 s | 18:06:27 | 18:07:17 | 50 s |
+
+Each time the phone dropped off USB and booted iOS about 20 s later. Nothing on the
+ThinkCentre touched it in runs 1 and 2 (the Orchard udev rule only sets permissions). In run 3
+it answered status 0, state 2 (`dfuIDLE`) to the last request, so the status requests don't
+reset the limit. So the planned check, an hour in button DFU on the charger with the battery
+read before and after, can't run: no DFU lasts that long, and the battery can't be read from
+DFU.
+
 ## Not yet decided
 
-- Go/no-go on step 2, by the owner.
+- Go/no-go on step 2, by the owner: on hold until there's a way to tell whether the phone
+  charges in DFU, or the owner accepts the risk without it.
 - The ThinkCentre side: a udev rule on `05ac:1227` that runs `scripts/boot-phone`, so a
   plugged-in phone starts by itself (after the test passes).
