@@ -674,6 +674,7 @@ what = "How long button DFU lasts with nothing sent to the phone (two runs), for
 result = "fail"
 note = "49 s and 50 s: the phone dropped off USB (`05ac:1227`) and booted iOS ~20 s later, with no button held and nothing on the ThinkCentre touching it. The charge check can't run this way."
 doc = "docs/AUTO-DFU.md#dfu-lasts-50-seconds"
+pr = 38
 
 [[test]]
 date = "2026-12-13"
@@ -682,6 +683,7 @@ what = "Keep the phone in DFU by sending `DFU_GETSTATUS` every 5 s (`scripts/dfu
 result = "fail"
 note = "Answered status 0, state 2 (`dfuIDLE`) to every request, then left DFU at 50 s like the idle runs. The one-byte write to `nvme0n2` stays undone (the owner's approval needed a charge check)."
 doc = "docs/AUTO-DFU.md#dfu-lasts-50-seconds"
+pr = 38
 
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
@@ -749,3 +751,4 @@ links = ["docs/AUTO-DFU.md"]
 title = "Button DFU on the iPhone X ends after 50 seconds, whatever the host sends"
 body = "Entered with the buttons and left alone, the A11 boot ROM's DFU lasted 49, 50 and 50 s, then the phone booted normally; answering `DFU_GETSTATUS` every 5 s didn't extend it. A computer that starts Linux from DFU has 50 s to get in. It also means a charge test in DFU can't run longer than that, so whether the phone charges with iBoot broken stays unknown."
 links = ["docs/AUTO-DFU.md#dfu-lasts-50-seconds", "scripts/dfu-time"]
+pr = 38
