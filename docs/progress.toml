@@ -667,6 +667,24 @@ result = "pass"
 note = "One sleep of 37,214 s (10.3 h), no wake in between, woken by the side button: 2910 -> 1126 mAh (100 % -> 40 %), 173 mA on average (was 188 mA over 29 min without the last two changes), so ~17 h on a full battery. Read from `lix-sleep`'s log. Back on the charger the phone loops through sleep and wake every 1-10 s with Wi-Fi scanning; Wi-Fi after the wake wasn't checked."
 doc = "docs/INSTALL.md#a-night-asleep-off-the-charger-2026-12-13"
 
+[[test]]
+date = "2026-12-13"
+area = "Boot"
+what = "How long button DFU lasts with nothing sent to the phone (two runs), for an hour-long charge check in DFU."
+result = "fail"
+note = "49 s and 50 s: the phone dropped off USB (`05ac:1227`) and booted iOS ~20 s later, with no button held and nothing on the ThinkCentre touching it. The charge check can't run this way."
+doc = "docs/AUTO-DFU.md#dfu-lasts-50-seconds"
+pr = 38
+
+[[test]]
+date = "2026-12-13"
+area = "Boot"
+what = "Keep the phone in DFU by sending `DFU_GETSTATUS` every 5 s (`scripts/dfu-time`)."
+result = "fail"
+note = "Answered status 0, state 2 (`dfuIDLE`) to every request, then left DFU at 50 s like the idle runs. The one-byte write to `nvme0n2` stays undone (the owner's approval needed a charge check)."
+doc = "docs/AUTO-DFU.md#dfu-lasts-50-seconds"
+pr = 38
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -726,5 +744,11 @@ pr = 35
 
 [[finding]]
 title = "On the A11, iBoot sits at the start of the SSD's second namespace, and lix leaves it writable"
-body = "From the A10 on the boot ROM loads iBoot directly; on this phone it is the `illb`-tagged IMG4 at offset 0 of `nvme0n2` (16 MiB), with no second copy. Breaking it should send every power-on to DFU, so a computer could start Linux with no buttons (`docs/AUTO-DFU.md`, awaiting the owner's go). The same survey showed that the installed system leaves every namespace writable, SysCfg and NVRAM included: Orchard's storage fence runs only in its RAM sessions."
+body = "From the A10 on the boot ROM loads iBoot directly; on this phone it is the `illb`-tagged IMG4 at offset 0 of `nvme0n2` (16 MiB), with no second copy. Breaking it should send every power-on to DFU, so a computer could start Linux with no buttons (`docs/AUTO-DFU.md`, on hold: whether the phone charges in DFU can't be checked). The same survey showed that the installed system leaves every namespace writable, SysCfg and NVRAM included: Orchard's storage fence runs only in its RAM sessions."
 links = ["docs/AUTO-DFU.md"]
+
+[[finding]]
+title = "Button DFU on the iPhone X ends after 50 seconds, whatever the host sends"
+body = "Entered with the buttons and left alone, the A11 boot ROM's DFU lasted 49, 50 and 50 s, then the phone booted normally; answering `DFU_GETSTATUS` every 5 s didn't extend it. A computer that starts Linux from DFU has 50 s to get in. It also means a charge test in DFU can't run longer than that, so whether the phone charges with iBoot broken stays unknown."
+links = ["docs/AUTO-DFU.md#dfu-lasts-50-seconds", "scripts/dfu-time"]
+pr = 38

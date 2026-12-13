@@ -152,3 +152,10 @@ new ones at the bottom.
   (iBoot in `nvme0n2`), so the boot ROM falls to DFU at every power-on, chosen by the user
   over a Lightning-cable route. Read-only on the phone until the owner OKs the one write
   (`docs/AUTO-DFU.md`); never touch SysCfg or NVRAM, which a DFU restore doesn't bring back.
+
+## 2026-12-13 (no write without a charge check)
+
+- **Make the one-byte write to `nvme0n2` without knowing whether the phone charges in DFU?**
+  No, by the owner (option A): button DFU ends after 50 s, so the planned hour-long charge
+  check can't run, and the approval depended on it. The write stays undone; the 50 s limit
+  and the flat-battery risk are in `docs/AUTO-DFU.md`.
