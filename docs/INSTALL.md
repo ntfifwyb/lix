@@ -12,9 +12,8 @@ lacks:
 - **Wi-Fi:** `wpa_supplicant`, kept running, and `udhcpc`, which keeps asking for an address;
   `lix-wifi-joined` makes it ask again each time Wi-Fi joins a network.
 - **Drivers:** loaded at boot and as devices appear (`lix-drivers`).
-- **Touch:** our patched driver replaces the stock one (`modprobe.d/lix-touch.conf`). It loads
-  only on the exact kernel it was built for, checked by the kernel image's hash, because this
-  kernel doesn't check modules itself. On any other kernel the stock driver loads: no touch.
+- **Touch:** the kernel's own `apple-hidspi-ts`, which has our fix since Orchard's dev build
+  `dev-20261213.1053` (OrchardLinux/linux#408). Before that, the image carried a patched copy.
 - **SSH:** OpenSSH's `sshd` instead of Orchard's Dropbear, keys only, root included.
 - **Root:** the user is in `wheel`, and `sudo` never asks for a password (`sudoers.d/lix`). `mosh-server` is installed, so `mosh USER@iphonex`
   works over Tailscale.
@@ -43,8 +42,6 @@ In `~/.local/share/lix/` on the ThinkCentre:
 | --- | --- |
 | `private/etc/wpa_supplicant/networks.conf` | `image/set-wifi`, run in a terminal; asks for the network and password |
 | `private/root/.ssh/authorized_keys` | the public half of `keys/phone-root` |
-| `touch/apple_hidspi_ts.ko` | `touch-fix/build.sh` |
-| `touch/kernel.sha256` | `sha256sum vmlinuz` of the kernel the driver was built for |
 | `keys/phone-devbox`, `devbox/config`, `devbox/known_hosts` | `image/set-devbox USER@HOST`: the phone's own key, the devbox's address and its pinned host key |
 
 Give `image/set-devbox` the devbox's Tailscale address (`tailscale ip -4` on it), e.g.
@@ -57,9 +54,9 @@ The built image holds the Wi-Fi key and the phone's SSH key: never publish it.
 
 1. `image/build ~/.local/share/lix/image` (no root or container needed). The phone's user gets
    your user name on this computer; set `LIX_USER` for another.
-2. Check that Orchard's newest dev build still has the kernel in `touch/kernel.sha256`
-   (`usr/lib/modules/*/vmlinuz` in its `platform-apple-16k.tar.gz`). The installer always takes
-   the newest. If it changed, rebuild the driver first.
+2. The installer takes the kernel from Orchard's newest dev build. Touch and the panel's sleep
+   need `dev-20261213.1053` or later; to change the kernel of an installed phone, see
+   [A new kernel in place](#a-new-kernel-in-place-2026-12-14).
 3. `sudo pacman -S usbmuxd`: the installer needs it to reach iOS. On the phone: Settings >
    General > Transfer or Reset iPhone > Erase All Content and Settings. Set it up with **no
    passcode and no Face ID**: on iOS 16 this chip can't be entered otherwise, even if a passcode
@@ -343,6 +340,8 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
   (`patches/apple-dsi-bl-panel-sleep.patch`), sent as OrchardLinux/linux#420. Bound in place of
   the built-in driver, blanked: 138-140 mA against 206-209 mA, and the picture comes back on
   unblank. `lix-sleep` drops its own panel step once a kernel lix uses has it.
+- **Merged (2026-12-13):** in `dev-20261213.1053`; `lix-sleep` no longer sends the commands
+  itself (see [A new kernel in place](#a-new-kernel-in-place-2026-12-14)).
 
 ### A night asleep off the charger (2026-12-13)
 
@@ -396,3 +395,36 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
   `iphonex,100.109.198.26` with the phone's Ed25519 host key, taken from
   `/etc/ssh/ssh_host_ed25519_key.pub` over the cable (so it matches the pinned key), and the
   ThinkCentre's public key in the phone user's `~/.ssh/authorized_keys`.
+
+## A new kernel in place (2026-12-14)
+
+Orchard's dev build `dev-20261213.1053` (linux `8d2e2165`) has both of lix's kernel fixes:
+OrchardLinux/linux#408 (touch) and #420 (panel asleep when blanked). The phone moved to it
+without a reinstall.
+
+- **Why not `orchard kernel add`:** it adds a kernel beside the system's own, but only with
+  another release name, and both builds are `7.3.0-rc1-orchard-apple-16k`.
+- **Done instead, over root SSH:** the old modules, `/usr/lib/orchard` and the boot partition
+  (`nvme0n1p2`: `lix-*/`, `loader/`) saved to `/root/kernel-backup-root.tar.gz` and
+  `kernel-backup-boot.tar.gz`; `/usr/lib/modules/7.3.0-rc1-orchard-apple-16k` removed; the
+  build's `platform-apple-16k.tar.gz` (SHA-256 checked against its `SHA256SUMS`) unpacked over
+  `/`; then its `/usr/lib/orchard/boot-entries --boot <boot partition> sync` copied the new
+  `vmlinuz` to the entry's `linux` (the way Orchard's kernel packages do it). Against the old
+  build only `vmlinuz`, the modules and `boot-entries` changed; the initrd and
+  `t8015-d22.dtb` are identical. lix's own touch driver, `load-touch` and
+  `modprobe.d/lix-touch.conf` went to `/root/lix-old/`, and the new `lix-sleep` was copied in.
+  Then a cold start with `scripts/boot-phone`.
+- **Undo:** unpack both backups back (root over `/`, boot over the boot partition), from the
+  system or from a RAM boot (`docs/RAM-BOOT.md`).
+- **Works:** the running kernel has `dsi_bl_set_sleep` (#420), and the stock
+  `apple_hidspi_ts.ko` of the new build loads. It logs `packet CRC mismatch` and `no boot
+  message from the firmware` at load, as our driver did, but no interrupt storm: 3 interrupts
+  in 3 s with no finger. Touch: 16 touches over the whole panel (x 14-1090, y 147-2417, 4,119
+  events), taps land under the finger (checked by the user).
+- **Panel:** CPUs 1-5 offline, `lix-sleep` stopped, `force-discharge`, 40 s each, three pairs
+  in alternating order: blanked (`bl_power` 4) 138-141 mA against 209-212 mA dark at
+  brightness 0, the same ~70 mA as our user-space step. No DSI errors.
+- **Sleep and wake:** with the new `lix-sleep` (no panel step), unplugged, slept 1 s later
+  with the screen dark and woke after 39 s by the side button; the picture came back and
+  touch works after resume (checked by the user). Going down the touch driver logs
+  `wake-on-touch mode report failed (-71)`, and on resume it reloads its firmware.
