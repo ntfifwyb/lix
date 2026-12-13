@@ -3,8 +3,11 @@
 
 The side button sleeps and wakes. With LIX_IDLE set (seconds without touch or a button), it
 also sleeps by itself; the default, 0, never does. Only the side button lights the screen: any other wake (a charger plugged,
-unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
-battery level and charge, to measure drain. Wi-Fi and CPUs 1-5 are off while it sleeps.
+unplugged or changing state) stays dark and sleeps again 3 s later. On the charger it never sleeps, only darkens:
+the charger's state changes wake it every few seconds, too often for Wi-Fi to rejoin, so it would
+be off Wi-Fi and Tailscale while it charges. It checks again every 30 s, so it sleeps once unplugged.
+Each sleep and wake is logged with the battery level and charge, to measure drain, and with the
+wake sources that fired. Wi-Fi and CPUs 1-5 are off while it sleeps.
 A dark screen also puts the OLED panel to sleep: brightness 0 alone leaves it running.
 """
 import glob
@@ -20,14 +23,25 @@ LOG = "/var/log/lix-sleep.log"
 BATTERY = "/sys/class/power_supply/macsmc-battery"
 
 
-def decide(event, screen_on, since_wake, now, idle, deadline):
+PLUGGED_RECHECK = 30  # seconds between checks for an unplug while awake on the charger
+
+
+def decide(event, screen_on, since_wake, now, idle, deadline, plugged=False):
     """What to do after an event: returns (sleep now?, screen on?, deadline to sleep at).
 
     event: "power" (side button pressed), "input" (any other touch or button),
     "timeout" (the deadline passed), "woke" (just resumed), "failed" (the kernel refused the
     sleep before it began). since_wake: seconds since the last resume. idle=0 never sleeps by
-    itself. deadline: the current one, kept when an event changes nothing.
+    itself. deadline: the current one, kept when an event changes nothing. plugged: on a
+    charger, where a sleep only darkens the screen and is tried again later.
     """
+    go, on, deadline = _decide(event, screen_on, since_wake, now, idle, deadline)
+    if go and plugged:
+        return False, False, now + PLUGGED_RECHECK
+    return go, on, deadline
+
+
+def _decide(event, screen_on, since_wake, now, idle, deadline):
     never = float("inf")
     awake = now + idle if idle else never
     if event == "timeout":
@@ -130,6 +144,35 @@ def battery():
         return "battery unknown"
 
 
+def plugged():
+    """Whether a charger (any power supply but the battery) is online."""
+    for supply in glob.glob("/sys/class/power_supply/*"):
+        try:
+            with open(supply + "/type") as f:
+                if f.read().strip() == "Battery":
+                    continue
+            with open(supply + "/online") as f:
+                if f.read().strip() == "1":
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def wakeups():
+    """Event count of each wake source (/sys/class/wakeup), by name."""
+    counts = {}
+    for source in glob.glob("/sys/class/wakeup/wakeup*"):
+        try:
+            with open(source + "/name") as f:
+                name = f.read().strip()
+            with open(source + "/event_count") as f:
+                counts[name] = counts.get(name, 0) + int(f.read())
+        except (OSError, ValueError):
+            pass
+    return counts
+
+
 def log(message):
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     with open(LOG, "a") as f:
@@ -163,6 +206,7 @@ def suspend():
     with open("/sys/power/wakeup_count") as f:
         count = f.read().strip()
     log(f"sleep, {battery()}")
+    before = wakeups()
     start = time.time()
     try:  # the count write fails if a wakeup arrived since we read it
         write("/sys/power/wakeup_count", count)
@@ -171,10 +215,12 @@ def suspend():
     except OSError as e:
         error = e.strerror
     asleep = round(time.time() - start)
+    fired = sorted(n for n, c in wakeups().items() if c > before.get(n, 0))
     cores(True)
     radios(True)
     # The kernel can report an error after a real sleep, when a driver fails to resume.
-    log(f"{'wake' if error is None else 'woke with ' + error} after {asleep} s, {battery()}")
+    log(f"{'wake' if error is None else 'woke with ' + error} after {asleep} s, {battery()}, "
+        f"by {', '.join(fired) or 'unknown'}")
     return error is None or asleep >= 5
 
 
@@ -205,6 +251,7 @@ def main():
     woke = time.monotonic()
     _, screen_on, deadline = decide("power", False, 0, woke, idle, 0)
     screen(True)
+    was_plugged = None
     while True:
         now = time.monotonic()
         sel.select(None if deadline == float("inf") else max(0.0, deadline - now))
@@ -212,7 +259,12 @@ def main():
         now = time.monotonic()
         if event is None and now < deadline:
             continue
-        go, on, deadline = decide(event or "timeout", screen_on, now - woke, now, idle, deadline)
+        charger = plugged()
+        if charger != was_plugged:
+            log(f"charger {'in' if charger else 'out'}, {battery()}")
+            was_plugged = charger
+        go, on, deadline = decide(event or "timeout", screen_on, now - woke, now, idle, deadline,
+                                  charger)
         if on != screen_on:
             screen(on)
             screen_on = on
