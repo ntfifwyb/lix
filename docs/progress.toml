@@ -635,6 +635,22 @@ result = "pass"
 note = "Built as a renamed module (system clang 23.1.5, Orchard's published config) and bound in place of the built-in driver. Blanked, CPUs 1-5 offline, 40 s each on `force-discharge`, three pairs in alternating order: 138-140 mA against 206-209 mA. Unblank brings the picture back, and side-button sleep and wake work with it (checked by the user). No DSI errors. Sent upstream as OrchardLinux/linux#420."
 pr = 34
 
+[[test]]
+date = "2026-12-13"
+area = "Devbox terminal"
+what = "After a boot of the installed image, who owns port 22: `sshd` or Orchard's Dropbear."
+result = "fail"
+note = "OpenRC showed `sshd` crashed and Dropbear (`orchard-ssh`) listening on port 22, though `orchard-ssh` was in no runlevel: `orchard-ready` needs it. mosh from the ThinkCentre failed again with `Did not find mosh server startup message`."
+pr = 35
+
+[[test]]
+date = "2026-12-13"
+area = "Devbox terminal"
+what = "`orchard-ready` out of the default runlevel, Dropbear stopped and `sshd` started, without a reboot."
+result = "pass"
+note = "`sshd` (OpenSSH 10.3) listens on port 22; `ssh -n -tt root@iphonex 'echo HI'` prints `HI` over Tailscale, and mosh 1.4.0 from the ThinkCentre runs a command on `iphonex`. Root SSH over the cable still matches the pinned host key. `image/build` passes with the change. Not yet checked across a reboot."
+pr = 35
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -685,3 +701,9 @@ title = "Power: a dark OLED panel at brightness 0 still draws ~67 mA"
 body = "With no native A11 display driver, simpledrm keeps the display pipe and the DSI link up, and `apple-dsi-bl` blanks only by sending brightness 0. The panel's own DCS display-off and sleep-in, sent through the DSI host's generic command FIFO like the brightness command, cut the draw with the screen dark from ~205 to ~138 mA (a third); sleep-out and display-on bring it back. `lix-sleep` does this from user space; the right place is `apple-dsi-bl`'s blank path, sent upstream as OrchardLinux/linux#420 (2026-12-13)."
 links = ["image/overlay/usr/libexec/lix/sleep", "patches/apple-dsi-bl-panel-sleep.patch", "docs/INSTALL.md#oled-panel-asleep-when-dark-2026-12-13", "https://github.com/OrchardLinux/linux/pull/420"]
 pr = 33
+
+[[finding]]
+title = "Orchard's readiness service starts Dropbear even when it's in no runlevel"
+body = "Taking `orchard-ssh` out of the default runlevel wasn't enough: `orchard-ready` declares `need orchard-ssh orchard-buttons`, so OpenRC started Dropbear first, it took port 22 and `sshd` crashed on bind. `orchard-ready` never reports on this phone anyway (`orchard-buttons` crashes), so the image drops it from the runlevel, and `image/build` now fails if any service it starts needs `orchard-ssh` or `orchard-buttons`."
+links = ["image/build", "docs/INSTALL.md#sshd-owns-port-22-2026-12-13"]
+pr = 35
