@@ -307,3 +307,18 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
 - **Left:** ~210 mA with one core awake. 47 of 100 power domains stay on, among them the display
   pipe (`disp0_*`, `mipi_dsi`), PCIe and the fabric; powering them down needs kernel work.
 - **Note:** the phone has no RTC wake alarm, so a sleep test needs the side button to end it.
+
+### Wi-Fi link L1 substates (2026-12-13)
+
+- **Found:** Orchard's kernel (dev-20261211.1210) already holds the brcmfmac 200 ms power-save
+  timeout (OrchardLinux/linux#197) and the CPU offline fix for the A11 (linux#384); its NVMe
+  ASPM change (linux#183) doesn't apply, since the A11's storage isn't on PCIe. The newer dev
+  build (dev-20261212.1544) adds nothing for the A11's power. The Wi-Fi link (BCM4357 behind
+  root port `106b:100a`) ran ASPM L1 but not L1.1/L1.2: the `default` ASPM policy leaves the
+  substates off.
+- **Measured:** CPUs 1-5 offline, `pcie_aspm` policy `powersupersave` against `default`, four
+  pairs in alternating order: 202-204 mA against 217-220 mA, about 16 mA (7 %) less awake.
+  300 MB up and 200 MB down over Wi-Fi ran at 14-21 MB/s with no PCIe or brcmfmac errors, and
+  an idle ping kept its 2.9 ms average.
+- **Changed:** `lix-drivers` sets the policy to `powersupersave` at boot.
+- **Not yet measured:** the draw asleep with the substates on.
