@@ -145,3 +145,10 @@ new ones at the bottom.
   sends the commands through `/dev/mem`, the way `apple-dsi-bl` sends brightness: that driver
   is built into Orchard's kernel, so a patched copy would mean unbinding it and loading our own
   module. The driver change belongs upstream (blank = sleep-in), and then this goes.
+
+## 2026-12-13 (starting with no buttons)
+
+- **How could the phone start Linux with no DFU buttons?** By breaking the first boot stage
+  (iBoot in `nvme0n2`), so the boot ROM falls to DFU at every power-on, chosen by the user
+  over a Lightning-cable route. Read-only on the phone until the owner OKs the one write
+  (`docs/AUTO-DFU.md`); never touch SysCfg or NVRAM, which a DFU restore doesn't bring back.

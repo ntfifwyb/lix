@@ -651,6 +651,14 @@ result = "pass"
 note = "`sshd` (OpenSSH 10.3) listens on port 22; `ssh -n -tt root@iphonex 'echo HI'` prints `HI` over Tailscale, and mosh 1.4.0 from the ThinkCentre runs a command on `iphonex`. Root SSH over the cable still matches the pinned host key. `image/build` passes with the change. Not yet checked across a reboot."
 pr = 35
 
+[[test]]
+date = "2026-12-13"
+area = "Boot"
+what = "Read-only survey of the SSD's namespaces over root SSH, for a boot with no DFU buttons."
+result = "pass"
+note = "Eight namespaces. iBoot (IMG4 `illb`, iBoot-8422.142.2.700.1, 1,118,144 bytes) is at offset 0 of `nvme0n2`, followed by the boot images and `sepi`; SysCfg is `nvme0n3`, NVRAM `nvme0n5`. All eight read `blockdev --getro` 0 on the installed system. Nothing written."
+doc = "docs/AUTO-DFU.md"
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -707,3 +715,8 @@ title = "Orchard's readiness service starts Dropbear even when it's in no runlev
 body = "Taking `orchard-ssh` out of the default runlevel wasn't enough: `orchard-ready` declares `need orchard-ssh orchard-buttons`, so OpenRC started Dropbear first, it took port 22 and `sshd` crashed on bind. `orchard-ready` never reports on this phone anyway (`orchard-buttons` crashes), so the image drops it from the runlevel, and `image/build` now fails if any service it starts needs `orchard-ssh` or `orchard-buttons`."
 links = ["image/build", "docs/INSTALL.md#sshd-owns-port-22-2026-12-13"]
 pr = 35
+
+[[finding]]
+title = "On the A11, iBoot sits at the start of the SSD's second namespace, and lix leaves it writable"
+body = "From the A10 on the boot ROM loads iBoot directly; on this phone it is the `illb`-tagged IMG4 at offset 0 of `nvme0n2` (16 MiB), with no second copy. Breaking it should send every power-on to DFU, so a computer could start Linux with no buttons (`docs/AUTO-DFU.md`, awaiting the owner's go). The same survey showed that the installed system leaves every namespace writable, SysCfg and NVRAM included: Orchard's storage fence runs only in its RAM sessions."
+links = ["docs/AUTO-DFU.md"]
