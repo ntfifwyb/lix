@@ -619,6 +619,14 @@ result = "pass"
 note = "Five pairs in alternating order, 40 s each on `force-discharge`, USB cable in: 135-141 mA against 203-206 mA, ~67 mA less; two of the pairs through `lix-sleep`'s own screen(). Sleep out 0x11 + display on 0x29 bring the picture back (checked by the user) and the draw back to 205 mA."
 pr = 33
 
+[[test]]
+date = "2026-12-13"
+area = "Sleep and wake"
+what = "Side button sleep and wake with the OLED panel put to sleep by `lix-sleep`."
+result = "pass"
+note = "Slept 8 s (s2idle) and woke on the side button; the picture came back and typing worked (checked by the user). No panel errors in the log."
+pr = 33
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
