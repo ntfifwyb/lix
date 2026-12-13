@@ -121,6 +121,8 @@ Orchard 0.4.13, `--split 32`, palera1n access; the install itself took 15 s.
   phone it was fixed with `rc-update add devfs sysinit`.
 - **Known faults:** `orchard-buttons` crashes, and `orchard-ready` never reports, so the
   installer waits 180 s and says the system wasn't ready. Neither blocks use.
+  (`image/build` now leaves both out of the runlevels: see
+  [sshd owns port 22](#sshd-owns-port-22-2026-12-13).)
 - To read touch events, read whole events: `dd if=/dev/input/event1 bs=24 | hexdump -C`
   (BusyBox `hexdump` alone reads too little and gets `Invalid argument`).
 
@@ -341,3 +343,18 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
   (`patches/apple-dsi-bl-panel-sleep.patch`), sent as OrchardLinux/linux#420. Bound in place of
   the built-in driver, blanked: 138-140 mA against 206-209 mA, and the picture comes back on
   unblank. `lix-sleep` drops its own panel step once a kernel lix uses has it.
+
+## sshd owns port 22 (2026-12-13)
+
+- **Found:** after a boot, OpenRC showed `sshd` crashed and Dropbear on port 22, so mosh failed
+  again. `orchard-ssh` was in no runlevel, but `orchard-ready` (in the default runlevel)
+  declares `need orchard-ssh orchard-buttons`, so OpenRC started Dropbear first and `sshd`
+  couldn't bind.
+- **Changed:** `image/build` drops `orchard-ready` from the default runlevel (it never reports
+  here anyway) and fails if any service it starts needs `orchard-ssh` or `orchard-buttons`. On
+  the installed phone, by hand: `rc-update del orchard-ready default`, then
+  `rc-service orchard-ssh stop` and `rc-service sshd start`.
+- **Works:** `sshd` listens on port 22; `ssh -n -tt` prints output; mosh 1.4.0 from the
+  ThinkCentre runs a command on `iphonex` over Tailscale; root SSH over the cable still works
+  with the pinned host key.
+- **Not checked yet:** the same after a cold start.

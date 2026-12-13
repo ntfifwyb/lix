@@ -122,9 +122,15 @@ rm -f "$tree/etc/runlevels/default/orchard-buttons"
 rm -f "$tree/etc/runlevels/default/orchard-ssh"
 ln -s /etc/init.d/sshd "$tree/etc/runlevels/default/sshd"
 sed -i 's/^root:![^:]*:/root:*:/' "$tree/etc/shadow"
+# orchard-ready needs orchard-ssh and orchard-buttons, so it started Dropbear on port 22 anyway
+# and sshd crashed. It never reports here (orchard-buttons crashes), so it goes too.
+rm -f "$tree/etc/runlevels/default/orchard-ready"
 
 for link in "$tree"/etc/runlevels/*/*; do # every service named must be installed
   [ -e "$tree/etc/init.d/${link##*/}" ] || { echo "no service ${link##*/}" >&2; exit 1; }
+  # and none may pull Dropbear back in
+  ! grep -Eq '^[[:space:]]*depend\(\).*need[^;]*orchard-(ssh|buttons)' "$tree/etc/init.d/${link##*/}" ||
+    { echo "${link##*/} needs a removed Orchard service" >&2; exit 1; }
 done
 
 echo "== pack"
