@@ -337,3 +337,7 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
 - **Changed:** `lix-sleep` puts the panel to sleep after darkening the screen and wakes it
   before lighting it, through `/dev/mem` on the DSI host named by the `apple-dsi-bl`
   backlight's device tree node.
+- **Upstream (2026-12-13):** the same commands in `apple-dsi-bl`'s blank path
+  (`patches/apple-dsi-bl-panel-sleep.patch`), sent as OrchardLinux/linux#420. Bound in place of
+  the built-in driver, blanked: 138-140 mA against 206-209 mA, and the picture comes back on
+  unblank. `lix-sleep` drops its own panel step once a kernel lix uses has it.
