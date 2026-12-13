@@ -135,3 +135,13 @@ new ones at the bottom.
 
 - **Sleep when idle?** No, by the user: the phone sleeps only when the side button is pressed.
   `LIX_IDLE` now defaults to 0; this replaces the 5 minutes in "When does it sleep?" above.
+
+## 2026-12-13 (panel asleep when dark)
+
+- **Put the OLED panel to sleep when the screen is dark?** Yes, by the user (option B, the
+  display): DCS display-off and sleep-in, sent through the DSI host's command FIFO, take
+  ~67 mA off; the panel wakes with sleep-out and display-on (checked by the user).
+- **From user space or the kernel driver?** (decided by Claude, pending review) `lix-sleep`
+  sends the commands through `/dev/mem`, the way `apple-dsi-bl` sends brightness: that driver
+  is built into Orchard's kernel, so a patched copy would mean unbinding it and loading our own
+  module. The driver change belongs upstream (blank = sleep-in), and then this goes.
