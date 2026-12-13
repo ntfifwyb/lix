@@ -11,13 +11,13 @@
 
 [[goal]]
 what = "From a woken phone, using only the touchscreen, reach a devbox shell over SSH within 15 seconds."
-state = "not tested"
-note = "The screen opens a shell on the phone; `devbox` attaches the devbox's tmux. The time from wake to prompt isn't measured yet."
+state = "met"
+note = "Met 2026-12-14: 10.6 s (+-1 s) from the side-button wake after 70 s asleep off the charger to tmux attaching on the devbox, typing `devbox` by touch (`scripts/wake-to-devbox`, docs/GOAL-TESTS.md)."
 
 [[goal]]
 what = "Type and run a 40-character command on the touch keyboard, including Ctrl, Esc, Tab and arrows."
-state = "not tested"
-note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40-character command not tried."
+state = "met"
+note = "Met 2026-12-14 in the devbox's tmux from the phone: a 44-character command, Ctrl-b c and Ctrl-a/Ctrl-c, Up to recall a line, Esc-. for the last word and Tab completion, read back from the devbox with `tmux capture-pane` (docs/GOAL-TESTS.md)."
 
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
@@ -800,6 +800,22 @@ what = "With `lix-sleep` no longer sending panel commands: unplug, side button t
 result = "pass"
 note = "Slept 1 s after the unplug with the screen dark, woke after 39 s by `macsmc-input`; the picture came back and touch works after resume (checked by the user). The touch driver reloads its firmware on resume and logs `wake-on-touch mode report failed (-71)` going down; CPU 5 offline still logs the known cpufreq warning."
 doc = "docs/INSTALL.md#a-new-kernel-in-place-2026-12-14"
+
+[[test]]
+date = "2026-12-14"
+area = "Devbox terminal"
+what = "From the phone asleep off the charger for 70 s: side button, type `devbox` by touch, Enter. Seconds until tmux attaches on the devbox?"
+result = "pass"
+note = "10.6 s (+-1 s; the phone's log has whole seconds). The wake from `/var/log/lix-sleep.log` (`by macsmc-input`), the attach from a tmux `client-attached` hook on the devbox (`foot`), by `scripts/wake-to-devbox`. The goal is 15 s; Wi-Fi alone takes about 6 s after a wake."
+doc = "docs/GOAL-TESTS.md#wake-to-a-devbox-shell-within-15-seconds"
+
+[[test]]
+date = "2026-12-14"
+area = "Touch keyboard"
+what = "In the devbox's tmux, by touch only: a 44-character `echo` into a file, Ctrl-b c, Esc then `.`, Tab completion, Up, Left, Ctrl-a and Ctrl-c. Does each do what it should?"
+result = "pass"
+note = "Checked on the devbox with `tmux capture-pane` and the file it wrote. The command, Ctrl-b c, Up three times to the `echo` line, Ctrl-a and Ctrl-c worked first time. Esc then `.` failed once because Enter came first (`cat` ran with no argument); retried without Enter, it put in `/tmp/lix-typed`. Tab completed `/tmp/lix-ty` to `/tmp/lix-typed`. Left isn't visible on its own: Ctrl-a moved to the start either way."
+doc = "docs/GOAL-TESTS.md#a-40-character-command-by-touch-with-ctrl-esc-tab-and-arrows"
 
 [[finding]]
 title = "A kernel with the same release name can't go beside the old one"
