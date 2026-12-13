@@ -344,6 +344,18 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
   the built-in driver, blanked: 138-140 mA against 206-209 mA, and the picture comes back on
   unblank. `lix-sleep` drops its own panel step once a kernel lix uses has it.
 
+### A night asleep off the charger (2026-12-13)
+
+- **Measured:** with CPUs 1-5 offline, the Wi-Fi link's L1 substates on and the panel asleep,
+  one unbroken sleep of 37,214 s (10.3 h) off the charger, woken by the side button:
+  2910 -> 1126 mAh (100 % -> 40 %), 173 mA on average against 188 mA over 29 min before the
+  two changes. A full battery (2911 mAh) lasts about 17 h asleep. No wake came in between.
+- **Found:** on the charger, `lix-sleep` falls into a sleep and wake loop every 1-10 s (before
+  the unplug and again after it was plugged back in), and `wpa_supplicant` sits in `SCANNING`,
+  so the phone is off Wi-Fi and Tailscale while it charges; only the USB link reaches it.
+  Whether Wi-Fi came back after the morning wake wasn't seen: the phone was plugged in 11 s
+  after it.
+
 ## sshd owns port 22 (2026-12-13)
 
 - **Found:** after a boot, OpenRC showed `sshd` crashed and Dropbear on port 22, so mosh failed

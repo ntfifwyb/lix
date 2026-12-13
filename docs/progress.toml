@@ -22,7 +22,7 @@ note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
 state = "in progress"
-note = "Failed 2026-12-12 at ~280 mA asleep (~10 h). CPUs 1-5 offline in sleep brought it to 188 mA (~15 h); 8 h asleep fits, but a night plus a day doesn't. The rest (~210 mA awake with one core) needs kernel work: the display pipe, PCIe and the fabric stay powered. PCIe L1 substates on the Wi-Fi link took 16 mA off the awake draw, and putting the OLED panel to sleep when dark another ~67 mA (2026-12-13)."
+note = "Failed 2026-12-12 at ~280 mA asleep (~10 h). CPUs 1-5 offline in sleep brought it to 188 mA (~15 h); 8 h asleep fits, but a night plus a day doesn't. The rest (~210 mA awake with one core) needs kernel work: the display pipe, PCIe and the fabric stay powered. PCIe L1 substates on the Wi-Fi link took 16 mA off the awake draw, and putting the OLED panel to sleep when dark another ~67 mA (2026-12-13). A 10.3 h night off the charger then drew 173 mA and woke on the side button at 40 % (2026-12-13); rejoining Wi-Fi after it wasn't checked."
 
 [[goal]]
 what = "The same SSH connection works from a Wi-Fi network other than the home one."
@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight. The Wi-Fi link's PCIe L1 substates take ~16 mA off awake, and the OLED panel asleep when dark ~67 mA more (203 -> ~138 mA); the draw asleep with both not yet measured."
+note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight. The Wi-Fi link's PCIe L1 substates take ~16 mA off awake, and the OLED panel asleep when dark ~67 mA more (203 -> ~138 mA). With both, 173 mA asleep over a 10.3 h night (2026-12-13): ~17 h on a full battery. On the charger it loops through sleep and wake every few seconds and stays off Wi-Fi."
 
 [[part]]
 name = "Battery and charging"
@@ -658,6 +658,14 @@ what = "Read-only survey of the SSD's namespaces over root SSH, for a boot with 
 result = "pass"
 note = "Eight namespaces. iBoot (IMG4 `illb`, iBoot-8422.142.2.700.1, 1,118,144 bytes) is at offset 0 of `nvme0n2`, followed by the boot images and `sepi`; SysCfg is `nvme0n3`, NVRAM `nvme0n5`. All eight read `blockdev --getro` 0 on the installed system. Nothing written."
 doc = "docs/AUTO-DFU.md"
+
+[[test]]
+date = "2026-12-13"
+area = "Sleep and wake"
+what = "A night asleep off the charger with CPUs 1-5 offline, PCIe L1 substates on the Wi-Fi link and the OLED panel asleep."
+result = "pass"
+note = "One sleep of 37,214 s (10.3 h), no wake in between, woken by the side button: 2910 -> 1126 mAh (100 % -> 40 %), 173 mA on average (was 188 mA over 29 min without the last two changes), so ~17 h on a full battery. Read from `lix-sleep`'s log. Back on the charger the phone loops through sleep and wake every 1-10 s with Wi-Fi scanning; Wi-Fi after the wake wasn't checked."
+doc = "docs/INSTALL.md#a-night-asleep-off-the-charger-2026-12-13"
 
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
