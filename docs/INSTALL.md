@@ -356,6 +356,27 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
   Whether Wi-Fi came back after the morning wake wasn't seen: the phone was plugged in 11 s
   after it.
 
+### Awake on the charger (2026-12-13)
+
+- **Found:** the loop is `lix-sleep`'s own rule: any wake but the side button stays dark and
+  sleeps again 3 s later, and Wi-Fi is switched off for each sleep. On the charger the SMC's
+  charger and battery wake sources fire often enough (from 2 s to an hour apart; most often near
+  full) that `wpa_supplicant` never finishes a scan. `lix-sleep` now logs the sources that fired
+  with each wake (`/sys/class/wakeup`): a plug-in is `macsmc-ac` and `macsmc-battery`, the
+  side button `macsmc-input`.
+- **Changed:** on the charger (a non-battery power supply `online`, here `macsmc-ac`)
+  `lix-sleep` never sleeps: the side button only darkens the screen and the panel, and it
+  checks every 30 s, so it sleeps once unplugged. It logs each plug and unplug. The awake draw
+  is the charger's to cover.
+- **Works:** on the charger, darkened by the side button: no sleep in 8 min, `wpa_supplicant`
+  `COMPLETED`, the ThinkCentre pings the phone over the home LAN and over Tailscale. Unplugged
+  dark: asleep 24 s later. Side-button wake off the charger: Wi-Fi had its IPv4 address 6 s
+  after it, and Tailscale rebound to `wlan0`. Asleep and plugged in: woke by `macsmc-ac` and
+  `macsmc-battery`, stayed awake, Wi-Fi back 6 s later.
+- **Seen:** taking CPU 5 offline before a sleep logs a kernel warning
+  (`_dev_pm_opp_cpumask_remove_table`, from `apple_soc_cpufreq_exit`); sleep and wake work
+  anyway. Not looked into.
+
 ## sshd owns port 22 (2026-12-13)
 
 - **Found:** after a boot, OpenRC showed `sshd` crashed and Dropbear on port 22, so mosh failed

@@ -13,8 +13,8 @@ loader.exec_module(sleep)
 NEVER = float("inf")
 
 
-def decide(event, screen_on=True, since_wake=60, idle=300, deadline=1100):
-    return sleep.decide(event, screen_on, since_wake, 1000, idle, deadline)
+def decide(event, screen_on=True, since_wake=60, idle=300, deadline=1100, plugged=False):
+    return sleep.decide(event, screen_on, since_wake, 1000, idle, deadline, plugged)
 
 
 class Decide(unittest.TestCase):
@@ -48,6 +48,15 @@ class Decide(unittest.TestCase):
     def test_idle_zero_sleeps_only_on_the_side_button(self):
         self.assertEqual(decide("input", idle=0), (False, True, NEVER))
         self.assertEqual(decide("power", screen_on=False, idle=0), (False, True, NEVER))
+
+    def test_on_the_charger_the_side_button_darkens_without_sleeping(self):
+        self.assertEqual(decide("power", plugged=True), (False, False, 1030))
+
+    def test_on_the_charger_a_wake_stays_awake_and_checks_again(self):
+        self.assertEqual(decide("timeout", screen_on=False, plugged=True), (False, False, 1030))
+
+    def test_on_the_charger_the_side_button_still_lights_it(self):
+        self.assertEqual(decide("power", screen_on=False, plugged=True), (False, True, 1300))
 
 
 if __name__ == "__main__":
