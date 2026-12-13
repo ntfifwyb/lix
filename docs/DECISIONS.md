@@ -159,3 +159,14 @@ new ones at the bottom.
   No, by the owner (option A): button DFU ends after 50 s, so the planned hour-long charge
   check can't run, and the approval depended on it. The write stays undone; the 50 s limit
   and the flat-battery risk are in `docs/AUTO-DFU.md`.
+
+## 2026-12-14 (moving to the kernel with our fixes)
+
+- **How to move the installed phone to `dev-20261213.1053`?** In place over SSH, by the user
+  (option 1, over a full reinstall): `orchard kernel add` refuses a kernel with the same
+  release name, and a reinstall means erasing iOS, two DFU rounds and signing in to Tailscale
+  again. The old kernel, modules and boot files are kept on the phone to undo it.
+- **Drop lix's touch driver and `lix-sleep`'s panel step?** Yes (decided by Claude, pending
+  review): the kernel now does both, and the image no longer needs a driver built for one
+  exact kernel. The patches stay in `patches/` as the record of what was sent upstream.
+

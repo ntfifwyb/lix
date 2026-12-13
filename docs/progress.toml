@@ -42,7 +42,7 @@ note = "sway with software rendering, the whole 1125x2436 panel at scale 3 (our 
 [[part]]
 name = "Touch"
 state = "works"
-note = "Needs our driver patch (patches/touch-idle-packet.patch). Several fingers at once untested; can't wake the phone."
+note = "The kernel's own driver since Orchard's dev build `dev-20261213.1053`, which has our fix (OrchardLinux/linux#408). Several fingers at once untested; can't wake the phone."
 
 [[part]]
 name = "Touch keyboard"
@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight. The Wi-Fi link's PCIe L1 substates take ~16 mA off awake, and the OLED panel asleep when dark ~67 mA more (203 -> ~138 mA). With both, 173 mA asleep over a 10.3 h night (2026-12-13): ~17 h on a full battery. On the charger it stays awake with the screen dark and on Wi-Fi, and sleeps within 30 s of an unplug (2026-12-13); it used to loop through sleep and wake every few seconds, off Wi-Fi."
+note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight. The Wi-Fi link's PCIe L1 substates take ~16 mA off awake, and the OLED panel asleep when dark ~67 mA more (203 -> ~138 mA), done by the kernel's `apple-dsi-bl` since `dev-20261213.1053` (OrchardLinux/linux#420). With both, 173 mA asleep over a 10.3 h night (2026-12-13): ~17 h on a full battery. On the charger it stays awake with the screen dark and on Wi-Fi, and sleeps within 30 s of an unplug (2026-12-13); it used to loop through sleep and wake every few seconds, off Wi-Fi."
 
 [[part]]
 name = "Battery and charging"
@@ -98,13 +98,8 @@ note = "Tethered: every cold boot starts in DFU over a USB-A cable from the comp
 
 [[stack]]
 layer = "Kernel"
-what = "`7.3.0-rc1-orchard-apple-16k`, Orchard dev build `dev-20261211.1210` (kernel source `6f022a996`)"
-note = "16K pages, Orchard's published build and config; no kernel of our own."
-
-[[stack]]
-layer = "Touch driver"
-what = "`apple-hidspi-ts`, rebuilt out of tree with our patch (clang 19.1.7)"
-note = "Pinned to the kernel image's SHA-256, since this kernel doesn't check module versions; on any other kernel the stock driver loads."
+what = "`7.3.0-rc1-orchard-apple-16k`, Orchard dev build `dev-20261213.1053` (kernel source `8d2e2165`)"
+note = "16K pages, Orchard's published build and config; no kernel of our own. Has our touch (linux#408) and panel-sleep (linux#420) fixes."
 
 [[stack]]
 layer = "Root"
@@ -781,3 +776,32 @@ pr = 38
 title = "On the charger, the SMC's wake sources fire too often to sleep with Wi-Fi off"
 body = "`macsmc-ac` and `macsmc-battery` wake the phone on every charger state change, from seconds to an hour apart and most often near full. `lix-sleep` re-slept each time 3 s later with Wi-Fi switched off, so `wpa_supplicant` never finished a scan and the phone was off Wi-Fi and Tailscale while charging. Since awake and dark costs nothing on a charger, `lix-sleep` doesn't sleep there and checks every 30 s for an unplug."
 links = ["image/overlay/usr/libexec/lix/sleep", "docs/INSTALL.md#awake-on-the-charger-2026-12-13"]
+
+[[test]]
+date = "2026-12-14"
+area = "Touch"
+what = "On Orchard's `dev-20261213.1053` kernel (with linux#408) and its stock `apple-hidspi-ts`, no lix driver: does touch work?"
+result = "pass"
+note = "The new build's module loads; it logs `packet CRC mismatch` and `no boot message` at load, as ours did, but 3 interrupts in 3 s with no finger (the storm was ~430/s). 16 touches over the whole panel, x 14-1090, y 147-2417 (4,119 events); taps land under the finger (checked by the user)."
+doc = "docs/INSTALL.md#a-new-kernel-in-place-2026-12-14"
+
+[[test]]
+date = "2026-12-14"
+area = "Sleep and wake"
+what = "On `dev-20261213.1053` (with linux#420): does blanking the backlight put the panel to sleep with no help from `lix-sleep`?"
+result = "pass"
+note = "CPUs 1-5 offline, `lix-sleep` stopped, `force-discharge`, 40 s each, three pairs in alternating order: blanked (`bl_power` 4) 138-141 mA against 209-212 mA dark at brightness 0. No DSI errors; unblank brings the picture back."
+doc = "docs/INSTALL.md#a-new-kernel-in-place-2026-12-14"
+
+[[test]]
+date = "2026-12-14"
+area = "Sleep and wake"
+what = "With `lix-sleep` no longer sending panel commands: unplug, side button to sleep, wake after ~30 s, plug back in."
+result = "pass"
+note = "Slept 1 s after the unplug with the screen dark, woke after 39 s by `macsmc-input`; the picture came back and touch works after resume (checked by the user). The touch driver reloads its firmware on resume and logs `wake-on-touch mode report failed (-71)` going down; CPU 5 offline still logs the known cpufreq warning."
+doc = "docs/INSTALL.md#a-new-kernel-in-place-2026-12-14"
+
+[[finding]]
+title = "A kernel with the same release name can't go beside the old one"
+body = "`orchard kernel add` puts a development kernel beside the system's own only under another release name, and Orchard's dev builds all call themselves `7.3.0-rc1-orchard-apple-16k`. To move the installed phone to `dev-20261213.1053`, its `platform-apple-16k.tar.gz` was unpacked over the root after a backup, and the build's own `boot-entries sync` (what Orchard's kernel packages run) wrote the new `vmlinuz` into the boot entry. Between the two builds only the kernel, its modules and `boot-entries` changed; the initrd and the D22 device tree are byte-identical."
+links = ["docs/INSTALL.md#a-new-kernel-in-place-2026-12-14", "docs/DECISIONS.md"]

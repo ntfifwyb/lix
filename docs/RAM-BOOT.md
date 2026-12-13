@@ -113,7 +113,8 @@ which the controller answers with its bootloader's words (`1f 01 48 79`).
 - It never sends the boot message or the surface descriptor, so the driver waits a second and
   uses its default sizes.
 
-The fix is `patches/touch-idle-packet.patch`, against Orchard's kernel `6f022a996`. Built as a
+The fix is `patches/touch-idle-packet.patch`, against Orchard's kernel `6f022a996`; merged
+upstream as OrchardLinux/linux#408, in Orchard's dev builds since `dev-20261213.1053`. Built as a
 module with clang 19.1.7 and the published config, it loads on the phone with no interrupt
 storm. Finger test with it: four corner presses and one drag gave exactly five touches, each
 released, none lost, at (101, 67), (1050, 103), (994, 2334), (61, 2334) and down the middle.
