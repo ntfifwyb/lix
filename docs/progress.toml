@@ -701,6 +701,14 @@ result = "pass"
 note = "Asleep 24 s after the unplug (an unplug while lit doesn't sleep: idle sleep is off). Side-button wake after 32 s by `macsmc-input`, IPv4 on Wi-Fi 6 s later. The plug-in woke it by `macsmc-ac` and `macsmc-battery`; it stayed awake and had Wi-Fi 6 s later. The first try failed only because the screen had been lit."
 doc = "docs/INSTALL.md#awake-on-the-charger-2026-12-13"
 
+[[test]]
+date = "2026-12-14"
+area = "Devbox terminal"
+what = "After a cold start of the installed image: who owns port 22, and do SSH and mosh reach the phone's user over Tailscale?"
+result = "pass"
+note = "Booted 2026-12-13 17:17 UTC; checked about 6 h later. `sshd` (OpenSSH 10.3) listens on port 22 in IPv4 and IPv6, and `orchard-ready` and `orchard-ssh` (Dropbear) are not running. From the ThinkCentre, `ssh thiago@iphonex` and `mosh thiago@iphonex` (mosh 1.4.0) each run a command as `thiago`. First it failed with `Host key verification failed`: the ThinkCentre had no `known_hosts` entry for `iphonex` any more, and its key wasn't in the phone user's `authorized_keys`. Neither is a fault on the phone."
+doc = "docs/INSTALL.md#sshd-owns-port-22-2026-12-13"
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
