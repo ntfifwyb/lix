@@ -390,4 +390,9 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
 - **Works:** `sshd` listens on port 22; `ssh -n -tt` prints output; mosh 1.4.0 from the
   ThinkCentre runs a command on `iphonex` over Tailscale; root SSH over the cable still works
   with the pinned host key.
-- **Not checked yet:** the same after a cold start.
+- **Checked after a cold start (2026-12-14):** `sshd` owns port 22 and Dropbear doesn't start;
+  `ssh` and `mosh` reach `thiago@iphonex` over Tailscale. From the ThinkCentre this first
+  needed two things on its side, not the phone's: a `known_hosts` line for
+  `iphonex,100.109.198.26` with the phone's Ed25519 host key, taken from
+  `/etc/ssh/ssh_host_ed25519_key.pub` over the cable (so it matches the pinned key), and the
+  ThinkCentre's public key in the phone user's `~/.ssh/authorized_keys`.
