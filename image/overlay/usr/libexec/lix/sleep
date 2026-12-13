@@ -5,8 +5,10 @@ The side button sleeps and wakes. With LIX_IDLE set (seconds without touch or a 
 also sleeps by itself; the default, 0, never does. Only the side button lights the screen: any other wake (a charger plugged,
 unplugged or changing state) stays dark and sleeps again 3 s later. Each sleep and wake is logged with the
 battery level and charge, to measure drain. Wi-Fi and CPUs 1-5 are off while it sleeps.
+A dark screen also puts the OLED panel to sleep: brightness 0 alone leaves it running.
 """
 import glob
+import mmap
 import os
 import selectors
 import struct
@@ -54,9 +56,66 @@ def write(path, value):
         f.write(value)
 
 
+# The OLED panel's DSI host (Synopsys DesignWare, run by the kernel's apple-dsi-bl driver):
+# its generic command FIFO, which that driver uses for the brightness command (DCS 0x51).
+DSI_GEN_HDR, DSI_CMD_PKT_STATUS = 0x6C, 0x74
+DSI_GEN_CMD_EMPTY, DSI_GEN_CMD_FULL = 0x1, 0x2
+DCS_SHORT_WRITE = 0x05
+DCS_SLEEP_IN, DCS_SLEEP_OUT, DCS_DISPLAY_OFF, DCS_DISPLAY_ON = 0x10, 0x11, 0x28, 0x29
+
+
+def dsi_hosts():
+    """Physical base address of each DSI host behind an apple-dsi-bl backlight."""
+    for dev in glob.glob("/sys/class/backlight/*/device"):
+        if os.path.basename(os.path.realpath(dev + "/driver")) != "apple-dsi-bl":
+            continue
+        with open(dev + "/of_node/reg", "rb") as f:
+            yield int.from_bytes(f.read(8), "big")  # two address cells
+
+
+def dcs(base, *commands):
+    """Send DCS short writes, 120 ms apart (the panel needs that after sleep in or out)."""
+    fd = os.open("/dev/mem", os.O_RDWR | os.O_SYNC)
+    try:
+        page = base & ~(mmap.PAGESIZE - 1)
+        regs = mmap.mmap(fd, mmap.PAGESIZE, offset=page)
+        off = base - page
+
+        def wait(done, deadline):
+            while not done(struct.unpack_from("<I", regs, off + DSI_CMD_PKT_STATUS)[0]):
+                if time.monotonic() > deadline:
+                    return False
+                time.sleep(0.0005)
+            return True
+        for command in commands:
+            wait(lambda s: not s & DSI_GEN_CMD_FULL, time.monotonic() + 0.05)
+            struct.pack_into("<I", regs, off + DSI_GEN_HDR, DCS_SHORT_WRITE | command << 8)
+            wait(lambda s: s & DSI_GEN_CMD_EMPTY, time.monotonic() + 0.05)
+            time.sleep(0.12)
+        regs.close()
+    finally:
+        os.close(fd)
+
+
+def panel(on):
+    """Wake the OLED panel, or put it to sleep: 205 -> ~138 mA awake with the screen dark."""
+    try:
+        for base in dsi_hosts():
+            if on:
+                dcs(base, DCS_SLEEP_OUT, DCS_DISPLAY_ON)
+            else:
+                dcs(base, DCS_DISPLAY_OFF, DCS_SLEEP_IN)
+    except OSError as e:
+        log(f"panel {'wake' if on else 'sleep'} failed: {e}")
+
+
 def screen(on):
+    if on:
+        panel(True)
     for bl in glob.glob("/sys/class/backlight/*/bl_power"):
         write(bl, "0" if on else "4")
+    if not on:
+        panel(False)
 
 
 def battery():

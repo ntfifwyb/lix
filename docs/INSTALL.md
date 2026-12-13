@@ -322,3 +322,18 @@ dark, `lix-sleep` stopped, 40 s of `current_now` per step (USB cable in).
   an idle ping kept its 2.9 ms average.
 - **Changed:** `lix-drivers` sets the policy to `powersupersave` at boot.
 - **Not yet measured:** the draw asleep with the substates on.
+
+### OLED panel asleep when dark (2026-12-13)
+
+- **Found:** Orchard has no native A11 display driver (OrchardLinux/orchard
+  `docs/bring-up/d221-display.md`): simpledrm keeps the display pipe and the DSI link running,
+  and the panel only gets brightness 0 (DCS `0x51`, `apple-dsi-bl`). The DSI host
+  (Synopsys DesignWare 1.31a at `0x218400000`) takes other DCS commands through the same
+  generic command FIFO (`GEN_HDR` `0x6c`, status `0x74`).
+- **Measured:** CPUs 1-5 offline, screen dark, DCS `0x28` (display off) + `0x10` (sleep in)
+  against brightness 0 only, five pairs in alternating order: 135-141 mA against 203-206 mA,
+  about 67 mA (a third) less awake. `0x11` (sleep out) + `0x29` (display on), 120 ms apart,
+  bring the picture back (checked by the user) and the draw back to 205 mA.
+- **Changed:** `lix-sleep` puts the panel to sleep after darkening the screen and wakes it
+  before lighting it, through `/dev/mem` on the DSI host named by the `apple-dsi-bl`
+  backlight's device tree node.

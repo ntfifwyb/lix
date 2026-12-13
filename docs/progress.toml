@@ -22,7 +22,7 @@ note = "Typing by touch, Ctrl, Esc, Tab and arrows confirmed on 2026-12-11; a 40
 [[goal]]
 what = "After 8 hours asleep off the charger, the phone wakes, rejoins Wi-Fi and reconnects with no cable."
 state = "in progress"
-note = "Failed 2026-12-12 at ~280 mA asleep (~10 h). CPUs 1-5 offline in sleep brought it to 188 mA (~15 h); 8 h asleep fits, but a night plus a day doesn't. The rest (~210 mA awake with one core) needs kernel work: the display pipe, PCIe and the fabric stay powered. PCIe L1 substates on the Wi-Fi link took 16 mA off the awake draw (2026-12-13)."
+note = "Failed 2026-12-12 at ~280 mA asleep (~10 h). CPUs 1-5 offline in sleep brought it to 188 mA (~15 h); 8 h asleep fits, but a night plus a day doesn't. The rest (~210 mA awake with one core) needs kernel work: the display pipe, PCIe and the fabric stay powered. PCIe L1 substates on the Wi-Fi link took 16 mA off the awake draw, and putting the OLED panel to sleep when dark another ~67 mA (2026-12-13)."
 
 [[goal]]
 what = "The same SSH connection works from a Wi-Fi network other than the home one."
@@ -67,7 +67,7 @@ note = "Anthropic's linux-arm64-musl build, installed per user."
 [[part]]
 name = "Sleep and wake"
 state = "partly"
-note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight. The Wi-Fi link's PCIe L1 substates take ~16 mA off awake; asleep not yet measured."
+note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes cleanly; with CPUs 1-5 offline it draws ~190 mA asleep (was ~280), so a full battery lasts ~15 h asleep: still the charger overnight. The Wi-Fi link's PCIe L1 substates take ~16 mA off awake, and the OLED panel asleep when dark ~67 mA more (203 -> ~138 mA); the draw asleep with both not yet measured."
 
 [[part]]
 name = "Battery and charging"
@@ -603,6 +603,22 @@ result = "pass"
 note = "40 s averages of `current_now` on `force-discharge`, USB cable in, `lix-sleep` stopped, four pairs in alternating order: 202-204 mA against 217-220 mA, ~16 mA less. With the substates on, 300 MB up and 200 MB down over Wi-Fi (SSH over Tailscale) ran at 14-21 MB/s with no kernel errors; idle ping 2.93 ms against 2.94 ms. Kernel dev-20261211.1210."
 pr = 32
 
+[[test]]
+date = "2026-12-13"
+area = "Sleep and wake"
+what = "Awake with the screen dark and CPUs 1-5 offline: the four AOP sensor drivers (accel, gyro, compass, pressure) unloaded against loaded."
+result = "pass"
+note = "Three pairs in alternating order, 40 s each on `force-discharge`, USB cable in: 203-204 mA against 204-205 mA, no difference. The AOP's power domain stays on either way: its driver has no runtime PM and can't be unbound."
+pr = 33
+
+[[test]]
+date = "2026-12-13"
+area = "Sleep and wake"
+what = "Awake with the screen dark and CPUs 1-5 offline: OLED panel asleep (DCS display off 0x28 + sleep in 0x10 over the DSI host's command FIFO) against brightness 0 only."
+result = "pass"
+note = "Five pairs in alternating order, 40 s each on `force-discharge`, USB cable in: 135-141 mA against 203-206 mA, ~67 mA less; two of the pairs through `lix-sleep`'s own screen(). Sleep out 0x11 + display on 0x29 bring the picture back (checked by the user) and the draw back to 205 mA."
+pr = 33
+
 [[finding]]
 title = "Screen: Orchard's m1n1 hides the notch rows"
 body = "On the iPhone X, m1n1 hands the kernel a framebuffer that starts 90 rows down (`get_notchless_fb` in `src/kboot.c`: 1125x2346), so nothing can draw beside the notch. Our patch adds `-DSHOW_NOTCH=1` (and a `notch=show` payload variable) that passes the whole 1125x2436 panel; sway then needs a 30-point bar to keep windows below the notch, and the ears hold the status. Sent upstream as OrchardLinux/m1n1#43 (2026-12-12)."
@@ -647,3 +663,9 @@ title = "Power: the Wi-Fi link's PCIe L1 substates are off by default"
 body = "With the kernel's `default` ASPM policy the BCM4357's link sits in L1 but never L1.1/L1.2. `pcie_aspm.policy=powersupersave` enables them and cuts ~16 mA awake (7 %), with Wi-Fi throughput and latency unchanged. `lix-drivers` sets it at boot. Orchard's other merged idle-power fixes (brcmfmac 200 ms power-save timeout linux#197, A11 CPU offline linux#384) were already in the kernel; the NVMe ASPM one (linux#183) doesn't reach the A11, whose storage isn't on PCIe."
 links = ["image/overlay/etc/init.d/lix-drivers", "docs/INSTALL.md#wi-fi-link-l1-substates-2026-12-13"]
 pr = 32
+
+[[finding]]
+title = "Power: a dark OLED panel at brightness 0 still draws ~67 mA"
+body = "With no native A11 display driver, simpledrm keeps the display pipe and the DSI link up, and `apple-dsi-bl` blanks only by sending brightness 0. The panel's own DCS display-off and sleep-in, sent through the DSI host's generic command FIFO like the brightness command, cut the draw with the screen dark from ~205 to ~138 mA (a third); sleep-out and display-on bring it back. `lix-sleep` does this from user space; the right place is `apple-dsi-bl`'s blank path."
+links = ["image/overlay/usr/libexec/lix/sleep", "docs/INSTALL.md#oled-panel-asleep-when-dark-2026-12-13"]
+pr = 33
