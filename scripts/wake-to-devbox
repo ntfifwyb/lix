@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Time the first goal: from the side-button wake to the phone's `devbox` attaching tmux here.
+# Usage: scripts/wake-to-devbox start    note every tmux attach on this devbox from now on
+#        scripts/wake-to-devbox report   the phone's last side-button wake, the first attach
+#                                        after it, the seconds between, and stop noting
+# The wake comes from the phone's /var/log/lix-sleep.log (whole seconds, written as it
+# resumes); the attach from a tmux hook here. LIX_PHONE names the phone (default iphonex).
+set -euo pipefail
+phone=${LIX_PHONE:-iphonex}
+log=${XDG_RUNTIME_DIR:-/tmp}/lix-attach.log
+hook='client-attached[99]'
+
+case ${1:-} in
+start)
+  : > "$log"
+  tmux set-hook -g "$hook" "run-shell 'echo \$(date +%s.%N) #{client_termname} >> $log'"
+  echo "noting tmux attaches in $log; wake the phone, run devbox, then: $0 report"
+  ;;
+report)
+  tmux set-hook -gu "$hook"
+  # The phone's clock against this one, and its last wake by the side button (macsmc-input).
+  read -r phone_now wake < <(ssh -o BatchMode=yes "$phone" \
+    'w=$(grep " wake after .* by macsmc-input" /var/log/lix-sleep.log | tail -1 | cut -c1-19)
+     echo $(date +%s) $(date -d "$w" +%s)')
+  skew=$(( phone_now - $(date +%s) ))
+  wake=$(( wake - skew ))
+  attach=$(awk -v w="$wake" '$1 >= w { print; exit }' "$log")
+  [ -n "$attach" ] || { echo "no attach after the wake at $(date -d @"$wake" +%T)" >&2; exit 1; }
+  echo "woke $(date -d @"$wake" +%T) (phone clock ${skew} s off), attached $(date -d @"${attach%% *}" +%T.%2N) (${attach#* })"
+  awk -v a="${attach%% *}" -v w="$wake" 'BEGIN { printf "wake to devbox: %.1f s (+-1 s)\n", a - w }'
+  ;;
+*) sed -n '2,7p' "$0" >&2; exit 2 ;;
+esac
