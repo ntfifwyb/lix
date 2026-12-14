@@ -6,15 +6,18 @@
 # e.g. --m1n1 FILE for another m1n1.
 # The full log goes to ~/.local/share/lix/logs/boot-<time>.log (it holds the phone's ECID:
 # redact it before sharing).
+# scripts/auto-boot runs it by itself when the phone enters DFU; one run at a time.
 # Usage: scripts/boot-phone [orchard launch options]
 set -euo pipefail
 lix=${LIX_HOME:-$HOME/.local/share/lix}
+mkdir -p "$lix/logs"
+exec 9>"$lix/boot.lock"
+flock -n 9 || { echo "A start is already running (journalctl --user -u lix-boot)."; exit 0; }
 orchard=${ORCHARD:-$lix/tools-0.4.13/orchard}
 m1n1=$lix/m1n1-show-notch/m1n1.bin
 args=()
 case " $* " in *" --m1n1 "*) ;; *) [ -f "$m1n1" ] && args=(--m1n1 "$m1n1") ;; esac
 [ ${#args[@]} -gt 0 ] || echo "No $m1n1 (scripts/build-m1n1): the top 90 rows stay hidden."
-mkdir -p "$lix/logs"
 log=$lix/logs/boot-$(date +%Y%m%d-%H%M%S).log
 cat <<'EOF'
 Put the phone in DFU with the cable in; the guide below counts the steps.

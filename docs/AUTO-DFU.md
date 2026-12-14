@@ -160,5 +160,5 @@ DFU.
 
 - Go/no-go on step 2, by the owner: on hold until there's a way to tell whether the phone
   charges in DFU, or the owner accepts the risk without it.
-- The ThinkCentre side: a udev rule on `05ac:1227` that runs `scripts/boot-phone`, so a
-  plugged-in phone starts by itself (after the test passes).
+- The ThinkCentre side is done: `scripts/auto-boot` (2026-12-14) runs `scripts/boot-phone`
+  whenever the phone enters DFU, for button DFU today and for this route if the write is made.

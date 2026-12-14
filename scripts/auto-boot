@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Starts lix by itself whenever the phone enters DFU on this computer: a udev rule on the A11's
+# DFU device (05ac:1227, CPID:8015) starts the user unit lix-boot, which runs scripts/boot-phone.
+# You still press the DFU buttons; nothing else. A manual scripts/boot-phone still works: the
+# two share a lock, so only one runs. Log: journalctl --user -u lix-boot, and the boot log.
+# Usage: scripts/auto-boot [--remove]   (needs sudo for the udev rule)
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+rule=/etc/udev/rules.d/71-lix-auto-boot.rules
+unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/lix-boot.service
+
+if [ "${1:-}" = --remove ]; then
+  sudo rm -f "$rule" && sudo udevadm control --reload
+  rm -f "$unit" && systemctl --user daemon-reload
+  echo "removed $rule and $unit"; exit 0
+fi
+
+mkdir -p "$(dirname "$unit")"
+cat >"$unit" <<UNIT
+[Unit]
+Description=Start lix on the iPhone in DFU mode ($repo/scripts/auto-boot)
+
+[Service]
+# The exploit re-enumerates the phone in DFU; while this runs, those events start nothing.
+ExecStart=$repo/scripts/boot-phone --wait 30
+RuntimeMaxSec=300
+UNIT
+systemctl --user daemon-reload
+
+sudo tee "$rule" >/dev/null <<'RULE'
+# lix (scripts/auto-boot): an A11 in DFU mode starts the user unit lix-boot.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1227", ATTR{serial}=="*CPID:8015*", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="lix-boot.service"
+RULE
+sudo udevadm control --reload
+echo "installed $rule and $unit: put the phone in DFU and lix starts"

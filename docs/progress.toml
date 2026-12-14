@@ -32,7 +32,7 @@ note = "Met 2026-12-12 on a phone hotspot: the phone's `devbox` SSH reached tmux
 [[part]]
 name = "Boot"
 state = "works"
-note = "Installed beside iOS with Orchard. Tethered: each boot starts from the computer over USB."
+note = "Installed beside iOS with Orchard. Tethered: each boot starts from the computer over USB; with `scripts/auto-boot` the DFU buttons alone start it."
 
 [[part]]
 name = "Screen"
@@ -94,7 +94,7 @@ note = "A spare, erased to iOS 16 with no passcode so the boot exploit can enter
 [[stack]]
 layer = "Boot"
 what = "checkm8 through palera1n, then Pongo and m1n1 (Orchard tools v0.4.13; m1n1 `6647745` with our notch patch, clang/lld 23)"
-note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide). About half the attempts fall back and are retried; auto-boot is off, so they stop in recovery."
+note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide, or started by a udev rule when the phone enters DFU: `scripts/auto-boot`). About half the attempts fall back and are retried; auto-boot is off, so they stop in recovery."
 
 [[stack]]
 layer = "Kernel"
@@ -816,6 +816,14 @@ what = "In the devbox's tmux, by touch only: a 44-character `echo` into a file, 
 result = "pass"
 note = "Checked on the devbox with `tmux capture-pane` and the file it wrote. The command, Ctrl-b c, Up three times to the `echo` line, Ctrl-a and Ctrl-c worked first time. Esc then `.` failed once because Enter came first (`cat` ran with no argument); retried without Enter, it put in `/tmp/lix-typed`. Tab completed `/tmp/lix-ty` to `/tmp/lix-typed`. Left isn't visible on its own: Ctrl-a moved to the start either way."
 doc = "docs/GOAL-TESTS.md#a-40-character-command-by-touch-with-ctrl-esc-tab-and-arrows"
+
+[[test]]
+date = "2026-12-14"
+area = "Boot"
+what = "Cold start with the DFU buttons only: does the udev rule (`05ac:1227`, `CPID:8015`) start the `lix-boot` user unit, and does it boot lix with no script run by hand?"
+result = "pass"
+note = "First try: 12.2 s from DFU to Orchard's start command (checkm8, the DFU re-enumerations, Pongo), and lix came up. The exploit's DFU re-enumerations started nothing more. Before it, `reboot` from lix left the phone off USB (not in recovery) until the buttons."
+doc = "docs/INSTALL.md"
 
 [[finding]]
 title = "A kernel with the same release name can't go beside the old one"

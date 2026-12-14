@@ -88,6 +88,14 @@ miss lands in recovery (with `orchard recovery auto-boot off`, set 2026-12-12) o
 it again. It starts our m1n1 when `scripts/build-m1n1` has built it (once per computer;
 needs clang and lld): Orchard's m1n1 hides the top 90 rows of the panel, ours hands Linux the
 whole screen so the battery level sits beside the notch. `--m1n1 FILE` starts another one.
+
+**Starting it with the buttons only:** `scripts/auto-boot` (once per computer, asks for sudo)
+installs a udev rule and a user unit, `lix-boot`, so the phone entering DFU (`05ac:1227`,
+`CPID:8015`) runs `scripts/boot-phone` by itself: press the DFU buttons with the cable in and
+lix starts, with no terminal. A miss: put it in DFU again. It shares a lock with a manual
+`scripts/boot-phone`, so only one runs. Output: `journalctl --user -u lix-boot` and the boot
+log. `scripts/auto-boot --remove` takes both away.
+
 Root shell over the cable:
 `ssh -i ~/.local/share/lix/keys/phone-root root@172.16.42.1`
 

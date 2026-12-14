@@ -170,3 +170,10 @@ new ones at the bottom.
   review): the kernel now does both, and the image no longer needs a driver built for one
   exact kernel. The patches stay in `patches/` as the record of what was sent upstream.
 
+## 2026-12-14 (starting when the phone enters DFU)
+
+- **Add the ThinkCentre's udev rule now, before any write to the phone?** Yes, by the owner,
+  over the charge test with the one-byte iBoot write: no risk to the phone, and it already
+  saves running the script by hand. A udev rule starts a systemd user unit (a udev `RUN` is
+  killed after a few minutes and has no session); a lock keeps a manual run and the unit from
+  both driving the phone.
