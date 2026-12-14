@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Does the phone charge while the boot ROM holds it (docs/AUTO-DFU.md, "DFU lasts 50 seconds")?
+# Button DFU ends after 50 s, so this runs checkm8 into palera1n's stock PongoOS shell, which boots
+# nothing, and logs every 30 s whether the phone is still on USB as Pongo (05ac:4141), for
+# MINUTES (60). Read the battery in lix before and after. lix's auto-boot is masked for the run.
+# Usage: scripts/pongo-hold [MINUTES]
+set -uo pipefail
+minutes=${1:-60}
+p1n=$HOME/.cache/orchard/tools/palera1n-eb636e5f84c49804
+systemctl --user mask --runtime lix-boot.service
+trap 'systemctl --user unmask --runtime lix-boot.service; kill $(jobs -p) 2>/dev/null' EXIT
+echo "$(date +%T) auto-boot masked; put the phone in DFU (cable in)"
+until lsusb -d 05ac:1227 >/dev/null; do sleep 0.5; done
+echo "$(date +%T) in DFU; running palera1n -p on core 3, cores 0-2 busy"
+for c in 0 1 2; do taskset -c $c sh -c 'while :; do :; done' & done
+taskset -c 3 "$p1n" -p 2>&1 | grep -v -i -E 'ecid|serial' | tail -15
+kill $(jobs -p) 2>/dev/null
+start=$(date +%s)
+while :; do
+  held=$(( ($(date +%s) - start) / 60 ))
+  if lsusb -d 05ac:4141 >/dev/null; then state=pongo
+  elif lsusb -d 05ac:1227 >/dev/null; then state=dfu
+  else state=gone; fi
+  echo "$(date +%T) ${held} min  $state"
+  [ "$state" = pongo ] || { echo "phone left Pongo"; break; }
+  [ "$held" -ge "$minutes" ] && { echo "held $minutes min in Pongo"; break; }
+  sleep 30
+done
