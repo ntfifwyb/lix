@@ -94,7 +94,7 @@ note = "A spare, erased to iOS 16 with no passcode so the boot exploit can enter
 [[stack]]
 layer = "Boot"
 what = "checkm8 through palera1n, then Pongo and m1n1 (Orchard tools v0.4.13; m1n1 `6647745` with our notch patch, clang/lld 23)"
-note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide). About half the attempts fall back and are retried; auto-boot is off, so they stop in recovery."
+note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide, or started by a udev rule when the phone enters DFU: `scripts/auto-boot`). About half the attempts fall back and are retried; auto-boot is off, so they stop in recovery."
 
 [[stack]]
 layer = "Kernel"
