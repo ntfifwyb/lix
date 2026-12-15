@@ -2,7 +2,8 @@
 # Does the phone charge while the boot ROM holds it (docs/AUTO-DFU.md, "DFU lasts 50 seconds")?
 # Button DFU ends after 50 s, so this runs checkm8 into palera1n's stock PongoOS shell, which boots
 # nothing, and logs every 30 s whether the phone is still on USB as Pongo (05ac:4141), for
-# MINUTES (60). Read the battery in lix before and after. lix's auto-boot is masked for the run.
+# MINUTES (60). Read the battery in lix before and after. It holds boot-phone's lock, so lix's
+# auto-boot stays out (a runtime mask doesn't: ~/.config/systemd/user outranks /run/user).
 # Usage: scripts/pongo-hold [MINUTES]
 set -uo pipefail
 minutes=${1:-60}
@@ -15,9 +16,10 @@ usb() {
   return 1
 }
 p1n=$HOME/.cache/orchard/tools/palera1n-eb636e5f84c49804
-systemctl --user mask --runtime lix-boot.service
-trap 'systemctl --user unmask --runtime lix-boot.service; kill $(jobs -p) 2>/dev/null' EXIT
-echo "$(date +%T) auto-boot masked; put the phone in DFU (cable in)"
+exec 9>"${LIX_HOME:-$HOME/.local/share/lix}/boot.lock"
+flock -n 9 || { echo "boot-phone is running; try again when it ends"; exit 1; }
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
+echo "$(date +%T) auto-boot held off; put the phone in DFU (cable in)"
 until usb 1227; do sleep 0.5; done
 echo "$(date +%T) in DFU; running palera1n -p on core 3, cores 0-2 busy"
 for c in 0 1 2; do taskset -c $c sh -c 'while :; do :; done' & done

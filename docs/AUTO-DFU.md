@@ -129,9 +129,10 @@ the usual way afterwards, since button DFU is checked by the boot ROM before it 
   `chg0`… above). With iBoot broken, an idle phone would most likely loop: 50 s in DFU, a
   reboot, the failed load, DFU again. On the ThinkCentre that's fine: a udev rule starts lix
   within the 50 s, and lix charges (0.6 A). The risk is a phone run flat away from it and then
-  plugged into a plain charger: whether the loop charges is unknown, and can't be measured
-  ([below](#dfu-lasts-50-seconds)). If it doesn't, only a DFU restore, which erases the phone,
-  brings it back.
+  plugged into a plain charger. Held by the boot ROM and Pongo for an hour on the ThinkCentre's
+  port, the phone lost charge ([below](#no-charge-under-pongo)), so the loop most likely
+  doesn't charge either. Then only a DFU restore, which erases the phone, brings it back: keep
+  it charged, or plug it into the ThinkCentre before it runs flat.
 - **No iOS and no recovery mode while it's broken.** iOS can't start (it's to be deleted
   anyway, `docs/DECISIONS.md`); Finder still sees the phone in DFU.
 - **Unknown write behaviour of the SSD.** The controller might refuse writes outside the
@@ -156,9 +157,27 @@ reset the limit. So the planned check, an hour in button DFU on the charger with
 read before and after, can't run: no DFU lasts that long, and the battery can't be read from
 DFU.
 
+## No charge under Pongo
+
+Tested 2026-12-15 instead: checkm8 into palera1n's stock PongoOS shell, which boots nothing
+and outlasts the 50 s, on the ThinkCentre's USB-A port (`scripts/pongo-hold`). The battery
+was read in lix (`/sys/class/power_supply/macsmc-battery`) just before `poweroff` and just
+after the next start:
+
+| Time | Phone | capacity | charge_now |
+| --- | --- | --- | --- |
+| 20:49:40 | in lix, then `poweroff` | 78 % | 2207 mAh |
+| 20:54:05 | Pongo (`05ac:4141`) from the second DFU try | | |
+| 21:54:07 | still in Pongo, checked every 30 s | | |
+| 22:09:25 | in lix again, 9 s after its start | 74 % | 2069 mAh |
+
+It lost 138 mAh in 80 min, about 105 mA on average, and never left Pongo. Pongo isn't the
+boot ROM's own DFU, but neither sets up the charger (that's iBoot's job), so a phone looping
+through DFU without iBoot most likely runs down too, only slower.
+
 ## Not yet decided
 
-- Go/no-go on step 2, by the owner: on hold until there's a way to tell whether the phone
-  charges in DFU, or the owner accepts the risk without it.
+- Step 2: the owner accepts the risk and makes the write, knowing the phone doesn't charge
+  without iBoot ([above](#no-charge-under-pongo)).
 - The ThinkCentre side is done: `scripts/auto-boot` (2026-12-14) runs `scripts/boot-phone`
   whenever the phone enters DFU, for button DFU today and for this route if the write is made.
