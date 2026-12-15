@@ -6,11 +6,19 @@
 # Usage: scripts/pongo-hold [MINUTES]
 set -uo pipefail
 minutes=${1:-60}
+# true if a USB device 05ac:$1 is attached (sysfs; this machine has no lsusb)
+usb() {
+  local d
+  for d in /sys/bus/usb/devices/*/; do
+    [ "$(cat "$d/idVendor" 2>/dev/null):$(cat "$d/idProduct" 2>/dev/null)" = "05ac:$1" ] && return 0
+  done
+  return 1
+}
 p1n=$HOME/.cache/orchard/tools/palera1n-eb636e5f84c49804
 systemctl --user mask --runtime lix-boot.service
 trap 'systemctl --user unmask --runtime lix-boot.service; kill $(jobs -p) 2>/dev/null' EXIT
 echo "$(date +%T) auto-boot masked; put the phone in DFU (cable in)"
-until lsusb -d 05ac:1227 >/dev/null; do sleep 0.5; done
+until usb 1227; do sleep 0.5; done
 echo "$(date +%T) in DFU; running palera1n -p on core 3, cores 0-2 busy"
 for c in 0 1 2; do taskset -c $c sh -c 'while :; do :; done' & done
 taskset -c 3 "$p1n" -p 2>&1 | grep -v -i -E 'ecid|serial' | tail -15
@@ -18,8 +26,8 @@ kill $(jobs -p) 2>/dev/null
 start=$(date +%s)
 while :; do
   held=$(( ($(date +%s) - start) / 60 ))
-  if lsusb -d 05ac:4141 >/dev/null; then state=pongo
-  elif lsusb -d 05ac:1227 >/dev/null; then state=dfu
+  if usb 4141; then state=pongo
+  elif usb 1227; then state=dfu
   else state=gone; fi
   echo "$(date +%T) ${held} min  $state"
   [ "$state" = pongo ] || { echo "phone left Pongo"; break; }
