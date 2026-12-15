@@ -177,3 +177,13 @@ new ones at the bottom.
   saves running the script by hand. A udev rule starts a systemd user unit (a udev `RUN` is
   killed after a few minutes and has no session); a lock keeps a manual run and the unit from
   both driving the phone.
+
+## 2026-12-15 (the iBoot write, after the charge test)
+
+- **Make the one-byte iBoot write, now that the phone is known not to charge without iBoot?**
+  Yes, by the owner, but only after two steps, each its own task: a low-battery guard in lix
+  (power off at about 15 % and refuse to start below it, so an off phone keeps a reserve), and
+  a test that lix charges from a wall charger. After the write, an off phone must only be
+  plugged into a computer that can start lix; once lix runs, any charger is fine.
+- **A starter for anywhere?** A Raspberry Pi Zero that runs checkm8 and starts lix, so any
+  USB power works: wanted, later, after the write.

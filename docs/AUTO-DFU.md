@@ -177,7 +177,8 @@ through DFU without iBoot most likely runs down too, only slower.
 
 ## Not yet decided
 
-- Step 2: the owner accepts the risk and makes the write, knowing the phone doesn't charge
-  without iBoot ([above](#no-charge-under-pongo)).
+- Step 2: approved by the owner (2026-12-15, `docs/DECISIONS.md`), after a low-battery guard
+  in lix and a wall-charger test. Afterwards an off phone goes only into a computer that can
+  start lix, never a wall charger; with lix running, any charger.
 - The ThinkCentre side is done: `scripts/auto-boot` (2026-12-14) runs `scripts/boot-phone`
   whenever the phone enters DFU, for button DFU today and for this route if the write is made.
