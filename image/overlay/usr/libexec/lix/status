@@ -4,11 +4,19 @@
 # screen's round corner, only applies to it. The block is 64 points wide, text centred, and
 # sits 10 points from the edge, so the text is centred on the right ear: the notch is 209 of
 # the 375 points, leaving 83 for each ear, centred at 333.5 (375 - 10 - 64/2 = 333).
+# Off the charger, the level turns red 5 points above where battery-guard powers off.
 b=/sys/class/power_supply/macsmc-battery/capacity
+ac=/sys/class/power_supply/macsmc-ac/online
+LIX_POWEROFF=15
+[ -r /etc/conf.d/lix-battery ] && . /etc/conf.d/lix-battery
 echo '{"version":1}'
 echo '['
 while :; do
-	if [ -r $b ]; then t="$(cat $b)%"; else t=; fi
-	echo "[{\"full_text\":\"$t\",\"separator\":false,\"separator_block_width\":0,\"min_width\":64,\"align\":\"center\"}],"
+	t= c=
+	if [ -r $b ]; then
+		l=$(cat $b) t="$l%"
+		[ "$(cat $ac 2>/dev/null)" != 1 ] && [ "$l" -le $((LIX_POWEROFF + 5)) ] && c=',"color":"#ff453a"'
+	fi
+	echo "[{\"full_text\":\"$t\"$c,\"separator\":false,\"separator_block_width\":0,\"min_width\":64,\"align\":\"center\"}],"
 	sleep 30
 done

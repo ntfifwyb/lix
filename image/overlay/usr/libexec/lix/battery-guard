@@ -1,0 +1,112 @@
+#!/usr/bin/python3
+"""Keep a reserve in the battery: power the phone off at LIX_POWEROFF % (15) off the charger.
+
+An off phone with a broken iBoot can't charge from a plain charger, only from a computer that
+starts lix (docs/AUTO-DFU.md), so lix stops while some charge is left. It checks every 30 s and
+powers off once the level is at or below the threshold with no charger in, on two reads 5 s
+apart (a charger negotiating can read as unplugged for a moment). Started early in boot, it
+refuses a start below the threshold. With --now it checks once, for lix-sleep before each
+sleep, and exits 1 if it powered off. The threshold is read from /etc/conf.d/lix-battery, so a
+test can raise it. Asleep, nothing runs: the phone has no wake timer.
+"""
+import glob
+import subprocess
+import sys
+import time
+
+BATTERY = "/sys/class/power_supply/macsmc-battery"
+CONF = "/etc/conf.d/lix-battery"
+LOG = "/var/log/lix-battery.log"
+DEFAULT = 15
+CHECK, CONFIRM = 30, 5  # seconds
+
+
+def verdict(level, plugged, threshold):
+    """'off' if the level is known, at or below the threshold and no charger is in, else 'ok'."""
+    if level is None or plugged:
+        return "ok"
+    return "off" if level <= threshold else "ok"
+
+
+def threshold(text):
+    """LIX_POWEROFF from the conf file's text, clamped to 0-100; the default if absent or bad."""
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "LIX_POWEROFF":
+            try:
+                return max(0, min(100, int(value.strip().strip("\"'"))))
+            except ValueError:
+                break
+    return DEFAULT
+
+
+def read(path):
+    with open(path) as f:
+        return f.read().strip()
+
+
+def level():
+    try:
+        return int(read(f"{BATTERY}/capacity"))
+    except (OSError, ValueError):
+        return None
+
+
+def plugged():
+    """Whether a charger (any power supply but the battery) is online."""
+    for supply in glob.glob("/sys/class/power_supply/*"):
+        try:
+            if read(supply + "/type") != "Battery" and read(supply + "/online") == "1":
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def limit():
+    try:
+        return threshold(read(CONF))
+    except OSError:
+        return DEFAULT
+
+
+def log(message):
+    with open(LOG, "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {message}\n")
+
+
+def low():
+    return verdict(level(), plugged(), limit()) == "off"
+
+
+def power_off(why):
+    log(f"{why}: battery {level()}% at or below {limit()}%, no charger; powering off")
+    subprocess.run(["sync"])
+    subprocess.run(["poweroff"])
+
+
+def main():
+    if sys.argv[1:] == ["--now"]:
+        if low():
+            power_off("before sleep")
+            sys.exit(1)
+        return
+    for _ in range(20):  # macsmc-power may still be probing early in boot
+        if level() is not None:
+            break
+        time.sleep(1)
+    log(f"start: battery {level()}%, charger {'in' if plugged() else 'out'}, "
+        f"powers off at {limit()}%")
+    first = True
+    while True:
+        if low():
+            time.sleep(CONFIRM)
+            if low():
+                power_off("refused at start" if first else "reached")
+                time.sleep(600)  # until init stops us
+        first = False
+        time.sleep(CHECK)
+
+
+if __name__ == "__main__":
+    main()

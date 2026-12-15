@@ -9,17 +9,20 @@ be off Wi-Fi and Tailscale while it charges. It checks again every 30 s, so it s
 Each sleep and wake is logged with the battery level and charge, to measure drain, and with the
 wake sources that fired. Wi-Fi and CPUs 1-5 are off while it sleeps.
 A dark screen (bl_power 4) also puts the OLED panel to sleep: the kernel's apple-dsi-bl does that.
+Before each sleep, battery-guard --now powers the phone off instead if the battery is low.
 """
 import glob
 import os
 import selectors
 import struct
+import subprocess
 import time
 
 EVENT = struct.Struct("qqHHi")  # struct input_event on 64-bit ARM
 EV_KEY, KEY_POWER = 1, 116
 LOG = "/var/log/lix-sleep.log"
 BATTERY = "/sys/class/power_supply/macsmc-battery"
+GUARD = "/usr/libexec/lix/battery-guard"
 
 
 PLUGGED_RECHECK = 30  # seconds between checks for an unplug while awake on the charger
@@ -143,6 +146,9 @@ def cores(on):
 
 def suspend():
     """Sleep until a wake source fires; returns whether the phone really slept."""
+    if subprocess.run([GUARD, "--now"]).returncode != 0:  # low: powering off, not sleeping
+        time.sleep(600)
+        return False
     radios(False)
     cores(False)
     with open("/sys/power/wakeup_count") as f:

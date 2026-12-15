@@ -1,0 +1,3 @@
+# The battery level, in %, at or below which the phone powers off when no charger is in, and
+# below which it refuses to start. The screen's level turns red 5 points above it.
+LIX_POWEROFF=15

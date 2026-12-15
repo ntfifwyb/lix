@@ -1,0 +1,8 @@
+#!/sbin/openrc-run
+description="Power off at a low battery off the charger, and refuse to start below it"
+# LIX_POWEROFF: the level, in %, in /etc/conf.d/lix-battery; read by the guard itself.
+supervisor=supervise-daemon
+command=/usr/libexec/lix/battery-guard
+respawn_delay=2
+respawn_max=0
+depend() { after lix-drivers; }
