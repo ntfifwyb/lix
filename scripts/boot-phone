@@ -17,7 +17,11 @@ orchard=${ORCHARD:-$lix/tools-0.4.13/orchard}
 m1n1=$lix/m1n1-show-notch/m1n1.bin
 args=()
 case " $* " in *" --m1n1 "*) ;; *) [ -f "$m1n1" ] && args=(--m1n1 "$m1n1") ;; esac
-[ ${#args[@]} -gt 0 ] || echo "No $m1n1 (scripts/build-m1n1): the top 90 rows stay hidden."
+# Pin the palera1n route: Orchard's board data from dev-20261215.0948 on picks the ibss route for
+# D22 first, which needs a Mach-O m1n1, and rejects our plain m1n1.bin at once.
+case " $* " in *" --boot "*|*" --ibss "*|*" --palera1n "*|*" --checkra1n "*|*" --autogo "*) ;;
+  *) args+=(--boot palera1n) ;; esac
+[ -f "$m1n1" ] || echo "No $m1n1 (scripts/build-m1n1): the top 90 rows stay hidden."
 log=$lix/logs/boot-$(date +%Y%m%d-%H%M%S).log
 cat <<'EOF'
 Put the phone in DFU with the cable in; the guide below counts the steps.
