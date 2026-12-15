@@ -72,7 +72,7 @@ note = "s2idle only on the side button (no idle sleep since 2026-12-12); wakes c
 [[part]]
 name = "Battery and charging"
 state = "works"
-note = "Level and status read; charges at about 0.6 A from the computer's USB port."
+note = "Level and status read; charges at about 0.6 A from the computer's USB port. Held by the boot ROM and Pongo it doesn't charge: -105 mA on average over an hour (2026-12-15)."
 
 [[part]]
 name = "Bluetooth"
@@ -94,7 +94,7 @@ note = "A spare, erased to iOS 16 with no passcode so the boot exploit can enter
 [[stack]]
 layer = "Boot"
 what = "checkm8 through palera1n, then Pongo and m1n1 (Orchard tools v0.4.13; m1n1 `6647745` with our notch patch, clang/lld 23)"
-note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide, or started by a udev rule when the phone enters DFU: `scripts/auto-boot`). About half the attempts fall back and are retried; auto-boot is off, so they stop in recovery."
+note = "Tethered: every cold boot starts in DFU over a USB-A cable from the computer (`scripts/boot-phone`, with Orchard's button guide, or started by a udev rule when the phone enters DFU: `scripts/auto-boot`). About half the attempts fall back and are retried. `scripts/boot-phone` names the palera1n route: Orchard's board data from `dev-20261215.0948` on tries its ibss route first, which needs a Mach-O m1n1."
 
 [[stack]]
 layer = "Kernel"
@@ -829,3 +829,36 @@ doc = "docs/INSTALL.md"
 title = "A kernel with the same release name can't go beside the old one"
 body = "`orchard kernel add` puts a development kernel beside the system's own only under another release name, and Orchard's dev builds all call themselves `7.3.0-rc1-orchard-apple-16k`. To move the installed phone to `dev-20261213.1053`, its `platform-apple-16k.tar.gz` was unpacked over the root after a backup, and the build's own `boot-entries sync` (what Orchard's kernel packages run) wrote the new `vmlinuz` into the boot entry. Between the two builds only the kernel, its modules and `boot-entries` changed; the initrd and the D22 device tree are byte-identical."
 links = ["docs/INSTALL.md#a-new-kernel-in-place-2026-12-14", "docs/DECISIONS.md"]
+
+[[test]]
+date = "2026-12-15"
+area = "Boot"
+what = "Cold start with the DFU buttons on Orchard's board data `dev-20261215.0948`: does `lix-boot` still start lix?"
+result = "fail"
+note = "Four tries failed in under a second, before touching the phone: `ChainFailed(\"the ibss route takes m1n1's Mach-O build\")`. The new board data puts the ibss route first for D22, and our m1n1 is the plain build. With `--boot palera1n` in `scripts/boot-phone`, lix started 12 s after DFU and ssh reached it; the start at 22:09 worked the same way."
+doc = "docs/INSTALL.md"
+pr = 45
+
+[[test]]
+date = "2026-12-15"
+area = "Battery and charging"
+what = "Does the phone charge while the boot ROM holds it? An hour in palera1n's PongoOS shell (`scripts/pongo-hold`) on the ThinkCentre's USB-A port, the battery read in lix before and after."
+result = "fail"
+note = "Stayed in Pongo (`05ac:4141`) the whole hour, past the 50 s button DFU allows. 78 % / 2207 mAh before, 74 % / 2069 mAh after, 80 min apart: -138 mAh, about -105 mA. It doesn't charge without iBoot."
+doc = "docs/AUTO-DFU.md#no-charge-under-pongo"
+pr = 44
+
+[[finding]]
+title = "Without iBoot the phone doesn't charge, even on a computer's USB port"
+body = "Held by checkm8 and PongoOS for an hour on the ThinkCentre, the battery fell from 2207 to 2069 mAh (about -105 mA), where lix on the same port charges at 0.6 A. Charging is set up by iBoot, not the boot ROM. So with the first stage broken (`docs/AUTO-DFU.md`), a phone left away from the ThinkCentre until it is flat can't be revived without a DFU restore that erases it."
+links = ["docs/AUTO-DFU.md#no-charge-under-pongo", "scripts/pongo-hold"]
+
+[[finding]]
+title = "Six busy cores off the charger overheat the phone until it resets"
+body = "To drain the battery for the charge test, lix ran all six cores flat with the phone unplugged (2026-12-14). It got hot and reset on its own: lix has no thermal protection yet, so nothing slowed it down first. Drains are done in iOS until it does."
+links = ["docs/AUTO-DFU.md"]
+
+[[finding]]
+title = "Orchard's board data can change the boot route under a pinned tool version"
+body = "Orchard v0.4.13 fetches its board data from the newest dev release on every start. `dev-20261215.0948` put the ibss route first for D22, which takes a Mach-O m1n1, and rejected our notch-patched plain build, so every start failed in a second and the phone left DFU unused. `scripts/boot-phone` now names `--boot palera1n`, the route that has worked since the install."
+links = ["scripts/boot-phone"]

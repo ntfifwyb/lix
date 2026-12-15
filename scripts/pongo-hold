@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Does the phone charge while the boot ROM holds it (docs/AUTO-DFU.md, "DFU lasts 50 seconds")?
+# Button DFU ends after 50 s, so this runs checkm8 into palera1n's stock PongoOS shell, which boots
+# nothing, and logs every 30 s whether the phone is still on USB as Pongo (05ac:4141), for
+# MINUTES (60). Read the battery in lix before and after. It holds boot-phone's lock, so lix's
+# auto-boot stays out (a runtime mask doesn't: ~/.config/systemd/user outranks /run/user).
+# Usage: scripts/pongo-hold [MINUTES]
+set -uo pipefail
+minutes=${1:-60}
+# true if a USB device 05ac:$1 is attached (sysfs; this machine has no lsusb)
+usb() {
+  local d
+  for d in /sys/bus/usb/devices/*/; do
+    [ "$(cat "$d/idVendor" 2>/dev/null):$(cat "$d/idProduct" 2>/dev/null)" = "05ac:$1" ] && return 0
+  done
+  return 1
+}
+p1n=$HOME/.cache/orchard/tools/palera1n-eb636e5f84c49804
+exec 9>"${LIX_HOME:-$HOME/.local/share/lix}/boot.lock"
+flock -n 9 || { echo "boot-phone is running; try again when it ends"; exit 1; }
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
+echo "$(date +%T) auto-boot held off; put the phone in DFU (cable in)"
+until usb 1227; do sleep 0.5; done
+echo "$(date +%T) in DFU; running palera1n -p on core 3, cores 0-2 busy"
+for c in 0 1 2; do taskset -c $c sh -c 'while :; do :; done' & done
+taskset -c 3 "$p1n" -p 2>&1 | grep -v -i -E 'ecid|serial' | tail -15
+kill $(jobs -p) 2>/dev/null
+start=$(date +%s)
+while :; do
+  held=$(( ($(date +%s) - start) / 60 ))
+  if usb 4141; then state=pongo
+  elif usb 1227; then state=dfu
+  else state=gone; fi
+  echo "$(date +%T) ${held} min  $state"
+  [ "$state" = pongo ] || { echo "phone left Pongo"; break; }
+  [ "$held" -ge "$minutes" ] && { echo "held $minutes min in Pongo"; break; }
+  sleep 30
+done
