@@ -33,30 +33,30 @@ new ones at the bottom.
 - **How much space?** 32 GB for Linux, the rest of the 64 GB for iOS.
 - **Which image?** Our own, made from Orchard's Minimal Linux: the published one has no Wi-Fi
   client, no touch on this phone and no way to become root.
-- **How is the touch driver included?** (decided by Claude, pending review) As a module that
+- **How is the touch driver included?** (decided by Claude) As a module that
   loads only on the exact kernel it was built for, not as a kernel of our own: building a whole kernel
   needs Podman and a long compile here.
-- **Root access?** (decided by Claude, pending review) A key used only for root, kept on the
+- **Root access?** (decided by Claude) A key used only for root, kept on the
   ThinkCentre, over the cable and Wi-Fi. No password login over SSH.
-- **The phone's user name?** Not `tablet`. (Default decided by Claude, pending review) The builder's own user name:
+- **The phone's user name?** Not `tablet`. (Default decided by Claude) The builder's own user name:
   `image/build` takes it from the computer, so it isn't in the repo.
 
 ## 2026-12-11 (screen and keyboard)
 
-- **What draws the screen?** (decided by Claude, pending review) sway with software rendering,
+- **What draws the screen?** (decided by Claude) sway with software rendering,
   `foot` and `wvkbd-mobintl`, all from Alpine. There is no GPU driver in user space; cage, the
   smaller kiosk compositor, can't place an on-screen keyboard (no layer-shell).
-- **Which tmux session?** (decided by Claude, pending review) `main`, created if missing, so the
+- **Which tmux session?** (decided by Claude) `main`, created if missing, so the
   phone and the ThinkCentre's own terminal can share it.
 - **Open the ThinkCentre's firewall to SSH from Wi-Fi?** No: the phone reaches the devbox through
   Tailscale (next task); until then it can't connect.
 
 ## 2026-12-11 (Tailscale)
 
-- **Which devbox address does the phone use?** (decided by Claude, pending review) The
+- **Which devbox address does the phone use?** (decided by Claude) The
   ThinkCentre's Tailscale IP, not its MagicDNS name: it works whether or not the phone's DNS
   goes through Tailscale.
-- **How does the phone sign in to Tailscale?** (decided by Claude, pending review) Once by hand
+- **How does the phone sign in to Tailscale?** (decided by Claude) Once by hand
   with the login URL, not an auth key baked into the image: the image would then hold a key
   that can add devices to the tailnet.
 
@@ -64,9 +64,9 @@ new ones at the bottom.
 
 - **Run Claude Code on the phone itself?** Yes (the user's choice), so it works without the
   ThinkCentre.
-- **How to reach a phone shell from the screen?** (decided by Claude, pending review) Detach from
+- **How to reach a phone shell from the screen?** (decided by Claude) Detach from
   tmux, then `p` at the reconnect prompt; no second window or nested tmux.
-- **Put Claude Code in the image?** (decided by Claude, pending review) No: the user installs it
+- **Put Claude Code in the image?** (decided by Claude) No: the user installs it
   with Anthropic's script, which can't run here (ARM), and signs in on the phone; the image
   only has its dependencies.
 
@@ -74,7 +74,7 @@ new ones at the bottom.
 
 - **A progress page?** Yes (the user's request, like nfsh's), on GitHub Pages from a `gh-pages`
   branch that holds the page alone.
-- **Where do test results live?** (decided by Claude, pending review) One `[[test]]` per test
+- **Where do test results live?** (decided by Claude) One `[[test]]` per test
   in `docs/progress.toml`, checked by `.local-ci`; the runbooks keep the details and the page
   links to them. Hand-written, because a test on the phone needs the owner's eyes and no log
   says what they saw.
@@ -85,14 +85,14 @@ new ones at the bottom.
 
 ## 2026-12-11 (sleep)
 
-- **Sleep or only darken the screen?** (decided by Claude, pending review) Sleep (s2idle): the
+- **Sleep or only darken the screen?** (decided by Claude) Sleep (s2idle): the
   kernel's checks and a real sleep passed on this phone, and a dark screen alone keeps the CPUs
   and Wi-Fi running all night.
-- **When does it sleep?** (decided by Claude, pending review) On the side button, and after
+- **When does it sleep?** (decided by Claude) On the side button, and after
   5 minutes without touch or a button (`LIX_IDLE` in `/etc/conf.d/lix-sleep`; 0 sleeps only
   on the button). The side button also wakes it; touch can't (the touch driver's wake mode
   fails).
-- **What does a wake show?** (decided by Claude, pending review; changed 2026-12-12) Only the
+- **What does a wake show?** (decided by Claude; changed 2026-12-12) Only the
   side button lights the screen: its press reaches lix-sleep just after the wake. Any other
   wake stays dark and sleeps again after 3 s. Lighting every wake for 30 s (the first version)
   made the phone light up by itself while charging: the SMC wakes it as the charge changes.
@@ -104,7 +104,7 @@ new ones at the bottom.
 - **Colour scheme?** Pure black (chosen by the user over Tokyo Night): black pixels are off
   on the OLED screen, so the notch and corners vanish and dark areas draw no power.
 - **Status line?** Yes, beside the notch, and only the battery level as a number (`67%`), by
-  the user. (decided by Claude, pending review) In the right ear, updated every 30 s.
+  the user. (decided by Claude) In the right ear, updated every 30 s.
 
 ## 2026-12-12 (keyboard)
 
@@ -141,7 +141,7 @@ new ones at the bottom.
 - **Put the OLED panel to sleep when the screen is dark?** Yes, by the user (option B, the
   display): DCS display-off and sleep-in, sent through the DSI host's command FIFO, take
   ~67 mA off; the panel wakes with sleep-out and display-on (checked by the user).
-- **From user space or the kernel driver?** (decided by Claude, pending review) `lix-sleep`
+- **From user space or the kernel driver?** (decided by Claude) `lix-sleep`
   sends the commands through `/dev/mem`, the way `apple-dsi-bl` sends brightness: that driver
   is built into Orchard's kernel, so a patched copy would mean unbinding it and loading our own
   module. The driver change belongs upstream (blank = sleep-in), and then this goes.
@@ -166,8 +166,7 @@ new ones at the bottom.
   (option 1, over a full reinstall): `orchard kernel add` refuses a kernel with the same
   release name, and a reinstall means erasing iOS, two DFU rounds and signing in to Tailscale
   again. The old kernel, modules and boot files are kept on the phone to undo it.
-- **Drop lix's touch driver and `lix-sleep`'s panel step?** Yes (decided by Claude, pending
-  review): the kernel now does both, and the image no longer needs a driver built for one
+- **Drop lix's touch driver and `lix-sleep`'s panel step?** Yes (decided by Claude): the kernel now does both, and the image no longer needs a driver built for one
   exact kernel. The patches stay in `patches/` as the record of what was sent upstream.
 
 ## 2026-12-14 (starting when the phone enters DFU)
